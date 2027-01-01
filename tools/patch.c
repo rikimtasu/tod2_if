@@ -27,6 +27,9 @@ static const Signature shop_id[] = {
 static const Signature battle_id[] = {
     {0x2AEA84, 0x00042400}, {0x2E90D4, 0x8CA22B6C}
 };
+static const Signature world_id[] = {
+    {0x2AEA84,0x0100182D},{0x2D2C70,0x24A5AC80}
+};
 static const Signature boot_id[] = {
     {0x14DB80,0x03E00008},{0x14DB84,0},{0x102748,0x0C0536E0}
 };
@@ -71,7 +74,8 @@ static void section(Output *out, Region region, const char *title,
     for (size_t i = 0; i < n; i++) {
         Edit e = edits[i];
         if (out->image) {
-            uint8_t *data = shop ? out->image->shop : base == ELF_BASE ? out->image->elf : out->image->battle;
+            uint8_t *data = shop ? out->image->shop : base == ELF_BASE ? out->image->elf :
+                            id==world_id ? out->image->world : out->image->battle;
             uint8_t *p = data + (e.addr-base);
             if ((shop ? u16(p) : u32(p)) != e.old) fail("Overlapping edits at %08X",e.addr);
             memcpy(p,&e.value,shop ? 2 : 4);
@@ -91,7 +95,8 @@ static void hook(Output *out, Region boot, Region battle, const char *title,cons
                  const Edit *sites,unsigned n){
     Edit code[64];
     if (len+n>COUNT(code) || state_words>=len ||
-        !((addr>=0x20FCA0 && addr+4*len<=0x20FD38) || (addr>=0x20FD78 && addr+4*len<=0x210010)))
+        !((addr>=0x20FCA0 && addr+4*len<=0x20FD38) || (addr>=0x20FD78 && addr+4*len<=0x2100D8)
+          || (addr>=0x213D68 && addr+4*len<=0x213E50)))
         fail("Bad resident routine: %s",title);
     for(unsigned i=0;i<len;i++){
         unsigned a=addr+4*i;
@@ -109,6 +114,24 @@ static void hook(Output *out, Region boot, Region battle, const char *title,cons
         emit(out,"patch=1,EE,E0%02X%04X,extended,%08X\n",--remain,
              (words[i]>>(8*j))&65535,addr+i*4+j);
     section(out,battle,title,NULL,sites,n);
+}
+
+static void timed_events(Output *out,Region boot){
+    // The four small routines occupy disjoint inactive diagnostics. Install
+    // all of them as one conditional group, then redirect the map setup call.
+    static const struct {unsigned addr;unsigned count;const uint32_t *code;} parts[]={
+        {TIME_FN,COUNT(time_code),time_code},{SMITH_FN,COUNT(smith_code),smith_code},
+        {SEED_FN,COUNT(seed_code),seed_code},{SEED_LATE,COUNT(seed_late_code),seed_late_code}
+    };
+    static_assert(TIME_FN+sizeof time_code<=0x210140 && SMITH_FN+sizeof smith_code<=DIALOGUE_FN &&
+                  SEED_FN+sizeof seed_code<=0x2107D0 && SEED_LATE+sizeof seed_late_code<=0x213E70);
+    Edit code[64];size_t n=0;
+    for(unsigned i=0;i<COUNT(parts);i++)for(unsigned j=0;j<parts[i].count;j++){
+        unsigned a=parts[i].addr+4*j;
+        code[n++]=(Edit){a,u32(boot.data+(a-ELF_BASE)),parts[i].code[j],"Side event timing"};
+    }
+    code[n++]=(Edit){0x11E23C,0x0C049AC4,0x0C000000u|(TIME_FN>>2),"Apply shorter local wait intervals"};
+    section(out,boot,"PSP - Timed events","Shorter blacksmith, seed and Hope Town waits. Keep the play clock.",code,n);
 }
 
 static size_t generate(const Overlays *images, char *text, size_t capacity, Overlays *target,Preset preset) {
@@ -132,6 +155,7 @@ static size_t generate(const Overlays *images, char *text, size_t capacity, Over
     }
     Region shop = {images->shop, SHOP, SHOP_SIZE, shop_id, COUNT(shop_id)};
     Region battle = {images->battle, BATTLE, BATTLE_SIZE, battle_id, COUNT(battle_id)};
+    Region world = {images->world,WORLD,WORLD_SIZE,world_id,COUNT(world_id)};
     Region boot = {images->elf,ELF_BASE,ELF_SIZE,boot_id,COUNT(boot_id)};
     if(balanced){
     section(&out, shop, "Grade Shop", "Balanced prices for 13 PS2 options.", prices, n);
@@ -169,6 +193,8 @@ static size_t generate(const Overlays *images, char *text, size_t capacity, Over
     HOOK("Grade balance","Hold L1 on the victory results page to see total Grade.",TOTAL_FN,total,0);
     section(&out,battle,"Immediate equipment","Apply equipment slot effects and Rebirth Doll as soon as the battle menu closes.",gear_delay,COUNT(gear_delay));
     section(&out,battle,"Loni finisher","Only roll for the comedy version with the deck brush equipped.",loni,COUNT(loni));
+    HOOK("Final Prayer","Give Loni's active Final Prayer the mystic arte accuracy marker.",0x210010,prayer,0);
+    HOOK("Skit chime","Play a menu cue when a new skit is available. Select still opens it.",SKIT_FN,skit,1);
     }
     section(&out,boot,"Title growth","Rebuild future growth from each character's original profile when switching titles.",title_clamp,COUNT(title_clamp));
     HOOK("Healing practice","Earn healing spell uses at up to 75 percent of target HP.",HEAL_FN,heal,0);
@@ -177,6 +203,9 @@ static size_t generate(const Overlays *images, char *text, size_t capacity, Over
         HOOK("PSP - Non-victory Grade","Halve non-victory Grade losses.",0x20FFC0,penalty,0);
         section(&out,boot,"PSP - Keep suspend save","Retain the suspend slot after a successful load. Back up your card before testing.",keep_resume,COUNT(keep_resume));
         HOOK("PSP - Fortuna","Reduce the final boss's base HP from 200000 to 150000.",0x20FFD0,fortuna,0);
+        HOOK("PSP - Restaurants","Ease serving and sushi orders, especially for Harold.",0x210058,restaurant,0);
+        HOOK("PSP - Barbatos III","Easy and Normal: halve five guaranteed AI response weights in the third fight.",0x213E08,counter,0);
+        timed_events(&out,boot);
     }
     if(psp_only){
         section(&out,shop,"PSP - Grade Shop","PSP prices for the matching PS2 rows. Choose one Grade Shop.",portable,np);
@@ -184,6 +213,7 @@ static size_t generate(const Overlays *images, char *text, size_t capacity, Over
     }
 #undef HOOK
     if(!target)section(&out,battle,"Quick spell cancel - Optional","Eight recovery frames after cancelling a cast. Outside Balanced.",quick_cancel,COUNT(quick_cancel));
+    if(balanced)section(&out,world,"Airship","Raise flight speed and ease landing altitude and clearance limits.",airship,COUNT(airship));
     return out.used;
 }
 

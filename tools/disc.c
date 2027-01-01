@@ -119,6 +119,8 @@ void read_disc(const char *path, Overlays *images) {
     memcpy(images->shop, member, SHOP_SIZE);
     if (read_scene(0, images->battle, BATTLE_SIZE) != BATTLE_SIZE)
         fail("Unexpected battle overlay size");
+    if (read_scene(2, images->world, WORLD_SIZE) != WORLD_SIZE)
+        fail("Unexpected world overlay size");
 }
 
 void close_disc(void) {

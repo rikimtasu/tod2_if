@@ -12,13 +12,13 @@ static unsigned previous[BATTLE_SIZE], buckets[65536];
 static uint8_t packed[OVERLAY_LIMIT], check[BATTLE_SIZE];
 
 // The caller has already decoded and validated this stream with unpack_type3.
-static void index_groups(const uint8_t *src,const uint8_t *old,const uint8_t *data) {
+static void index_groups(const uint8_t *src,const uint8_t *old,const uint8_t *data,unsigned length) {
     memset(keep,0,sizeof keep);
     unsigned pos=0, off=9;
-    while(pos<BATTLE_SIZE){
+    while(pos<length){
         unsigned start=pos, first=off, flags=src[off++];
         bool usable=true;
-        for(unsigned j=0;j<8 && pos<BATTLE_SIZE;j++,flags>>=1){
+        for(unsigned j=0;j<8 && pos<length;j++,flags>>=1){
             unsigned low=src[off++], n=1;
             if(!(flags&1)){
                 unsigned hi=src[off++];
@@ -37,7 +37,7 @@ static void index_groups(const uint8_t *src,const uint8_t *old,const uint8_t *da
             keep[start]=(Group){first,off-first,pos-start};
     }
     memset(buckets,0,sizeof buckets);
-    for(unsigned i=0;i+2<BATTLE_SIZE;i++){
+    for(unsigned i=0;i+2<length;i++){
         unsigned key=(u16(data+i)*257u+data[i+2])&65535;
         previous[i]=buckets[key];buckets[key]=i+1;
     }
@@ -47,9 +47,10 @@ static void offer(Path *p, unsigned cost, unsigned n, unsigned ref){
     if(cost<p->cost)*p=(Path){cost,n,ref};
 }
 
-static unsigned encode(const uint8_t *src,const uint8_t *data,unsigned weight){
-    for(int i=BATTLE_SIZE-1;i>=0;i--){
-        unsigned run=1, match=0, ref=0, left=BATTLE_SIZE-i;
+static unsigned encode(const uint8_t *src,const uint8_t *data,unsigned weight,unsigned length){
+    memset(paths[length],0,sizeof paths[length]);
+    for(int i=(int)length-1;i>=0;i--){
+        unsigned run=1, match=0, ref=0, left=length-i;
         while(run<274 && run<left && data[i+run]==data[i])run++;
         if(left>=3 && run<17){
             for(unsigned at=previous[i];at && i+1-at<=4096;at=previous[at-1]){
@@ -72,7 +73,7 @@ static unsigned encode(const uint8_t *src,const uint8_t *data,unsigned weight){
         }
     }
     unsigned off=9,flag=0,phase=0;
-    for(unsigned i=0;i<BATTLE_SIZE;){
+    for(unsigned i=0;i<length;){
         Path p=paths[i][phase];unsigned n=p.length;
         if(!n || off+32>sizeof packed)fail("Encoder overflow");
         if(p.ref==COPY_GROUP){
@@ -90,18 +91,20 @@ static unsigned encode(const uint8_t *src,const uint8_t *data,unsigned weight){
     return off-9;
 }
 
-void pack_battle(uint8_t *src,size_t cap,const uint8_t *old,const uint8_t *data){
-    if(unpack_type3(src,cap,check,sizeof check)!=BATTLE_SIZE || memcmp(check,old,BATTLE_SIZE))
-        fail("Unexpected source battle scene");
-    index_groups(src,old,data);
+void pack_scene(uint8_t *src,size_t cap,const uint8_t *old,const uint8_t *data,unsigned length){
+    if(!length || length>BATTLE_SIZE || unpack_type3(src,cap,check,sizeof check)!=length || memcmp(check,old,length))
+        fail("Unexpected source scene");
+    if(!memcmp(old,data,length))return;
+    index_groups(src,old,data,length);
     unsigned budget=u32(src+1),n=0;
     for(unsigned w=1;w<=4096;w*=2){
-        n=encode(src,data,w);
+        n=encode(src,data,w,length);
         if(n<=budget)break;
     }
-    if(n>budget)fail("Battle stream exceeds its original extent (%u > %u)",n,budget);
+    if(n>budget)fail("Scene stream exceeds its original extent (%u > %u)",n,budget);
     memcpy(src+1,&n,4);memcpy(src+9,packed+9,n);
-    if(unpack_type3(src,cap,check,sizeof check)!=BATTLE_SIZE || memcmp(check,data,BATTLE_SIZE))
-        fail("Encoded battle scene did not round-trip");
-    printf("OK: type-3 battle stream %u -> %u bytes, %u decoded bytes verified\n",budget,n,BATTLE_SIZE);
+    if(unpack_type3(src,cap,check,sizeof check)!=length || memcmp(check,data,length))
+        fail("Encoded scene did not round-trip");
+    printf("OK: type-3 %s stream %u -> %u bytes, %u decoded bytes verified\n",
+           length==BATTLE_SIZE?"battle":"world",budget,n,length);
 }

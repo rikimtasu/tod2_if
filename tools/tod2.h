@@ -15,14 +15,16 @@
 enum {
     SHOP = 0x29BB00, SHOP_SIZE = 0x1B08,
     BATTLE = 0x2AEA80, BATTLE_SIZE = 0x5368C,
+    WORLD = 0x2AEA80, WORLD_SIZE = 0x43B80,
     FIELD = 0x2AEA80, FIELD_SIZE = 0x3A850,
     OVERLAY_LIMIT = 0x80000, ELF_BASE = 0xFF000, ELF_SIZE = 1275360,
-    PATCH_LIMIT = 98304
+    PATCH_LIMIT = 131072
 };
 
 typedef struct {
     uint8_t shop[SHOP_SIZE];
     uint8_t battle[BATTLE_SIZE];
+    uint8_t world[WORLD_SIZE];
     uint8_t elf[ELF_SIZE];
 } Overlays;
 

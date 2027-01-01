@@ -303,5 +303,153 @@ static const uint32_t fortuna_code[]={
 static const Edit fortuna_sites[]={
     {0x2E8574,0x0C0544A6,CALL(0x20FFD0),"Fortuna: 75 percent base HP before difficulty scaling"}
 };
+
+// The action enchant for Senkou Bappa (technique 22, battle ID 86h) is
+// Final Prayer. 2CEF14 checks enchant 20, 2CF5AC records its active effect,
+// and the effect's first word is the actor pointer set by 2CA10C. Only give
+// that actor the same hit marker as the other mystic artes. Keep the normal
+// hit calculation for the initiating arte, including its last hit.
+static const uint32_t prayer_code[]={
+    0x92A20149,0x38420002, // Loni, zero-based index 2
+    0x1440000D,0x3C020030, // bnez v0,return
+    0x8C42B748,0x1040000A, // no active finisher
+    0x92A1014C,0x14200008, // enemy actor
+    0x8C420000,0x14550006, // different owner
+    0x8EA20224,0x10400004, // no active technique record
+    0x24010016,0x90420000, // technique ID
+    0x50410001,0x24030064, // beql v0,at,return; li v1,100
+    0x03E00008,0x24020064  // original comparison operand
+};
+static const Edit prayer_sites[]={
+    {0x2C4F6C,0x82E3000F,CALL(0x210010),"Final Prayer: use the retail mystic arte hit check"},
+    {0x2C4F70,0x24020064,0x82E3000F,"Keep the move's own accuracy marker by default"}
+};
+
+// The restaurants are field SCED scripts, distinct from the SCFOM quiz.
+// Intercept the shared map setup before initial execution or relocation.
+// Match SCED plus both code/text offsets, which are unique across the disc.
+// These are literal operands; branches, rewards and stored scores stay put.
+static const uint32_t restaurant_code[]={
+    0x1220001D,0x35294353, // null: return; finish building 'SCED'
+    0x8E280000,0x1509001A, // magic
+    0x8E280004,0x8E290008, // code and text offsets
+    0x390A0070,0x1540000B, // try sushi if not the serving map
+    0x392A2BE1,0x15400014, // require serving string table
+    0x240A0083,0xA22A1120, // Harold can carry three dishes
+    0xA22A10D8,             // Reala can carry three too
+    0x240A0082,0xA22A11D2, // last stage: character index + 2 customers
+    0x240A0032,0xA22A11A1, // patience bases: 45 and 40 -> 50 seconds
+    0x1000000C,0xA22A11EE,
+    0x390A003A,0x15400009, // sushi code offset
+    0x392A1D2F,0x15400007, // sushi text offset
+    0x240A002D,             // reduce the time penalty per character 60 -> 45
+    0xA22A04BC,0xA22A050C,0xA22A055E,
+    0x240A0084,0xA22A05AD,0xA22A05B7, // four input symbols instead of six
+    JUMP(0x11BAE0),0        // original call; keep caller's return address
+};
+static const Edit restaurant_sites[]={
+    {0x11E244,0x0C046EB8,CALL(0x210058),"PSP-style serving and sushi difficulty"},
+    {0x11E248,0,0x3C094445,"Begin SCED signature check"}
+};
+
+// World scene only. Scale the forward and reverse throttle together. Keep
+// the central terrain test, all 96 perimeter checks and obstacle rejection.
+// The landing attempt and the warning reset must use the same thresholds.
+static const Edit airship[]={
+    {0x2D139C,0x3C01437F,0x3C01434C,"Flight throttle divisor 255 -> 204"},
+    {0x2D17E4,0x3C014020,0x3C014000,"Landing inner radius 2.5 -> 2"},
+    {0x2D1840,0x3C014060,0x3C014040,"Landing outer radius 3.5 -> 3"},
+    {0x2D19C0,0x3C014160,0x3C0141A0,"Allow descent from 20 height units instead of 14"},
+    {0x2D1B74,0x3C014020,0x3C014000,"Recheck inner radius"},
+    {0x2D1BD0,0x3C014060,0x3C014040,"Recheck outer radius"},
+    {0x2D1D5C,0x3C014160,0x3C0141A0,"Recheck altitude"}
+};
+
+// Third Barbatos encounter, EN member 2001:1. The copied template size and
+// AI table offset identify the encounter independently of scaled stats. Only
+// the two cast and three move-response rows have their weights changed. The
+// retail selector falls back to action zero if the roll exceeds the row sum.
+static const uint32_t counter_code[]={
+    0x3A810B20,0x1420000E,0x8E010054, // s4 == 2848 and table at +910
+    0x38210910,0x1420000B,0x3C01001C,
+    0x9021E2E9,0x2C210002,0x10200007, // Easy and Normal only
+    0x24010032,                        // 50 of 100 rolls
+    0xA20109C8,0xA20109E4,0xA2010A00,0xA2010A1C,0xA2010A38,0,
+    JUMP(0x2E8810),0
+};
+static const Edit counter_sites[]={
+    {0x2E857C,0x100000A4,JUMP(0x213E08),"Barbatos III: reduce guaranteed response weights on Easy and Normal"}
+};
+
+// Poll the stock skit candidate list only while the script/input gates at
+// 11C270..11C280 permit Select. Play the menu cue used at 1116D0 once on
+// a change to a nonzero candidate. Never call the skit-start routine here.
+enum { SKIT_FN=0x213D68, SKIT_POLL_RETURN=SKIT_FN+13*4, SKIT_RANDOM=SKIT_FN+28*4 };
+static const uint32_t skit_code[]={
+    0x10400003,0x3C08001C,           // 0: no Select -> consider a notification
+    JUMP(0x11C298),0,                 // normal request, including special skits
+    0x9108A14E,0x9269EF64,           // 4: no-chat flag and field frame counter
+    0x31080080,0x3129003F,0x01094025,
+    0x15000010,0,                     // busy, or not the 64th frame
+    CALL(0x129510),0,                 // 11: returns here at SKIT_POLL_RETURN
+    0x3C080021,0x95093E04,           // 13: previously noticed skit ID
+    0x1122000A,0xA5023E04,           // same ID -> done; remember this ID
+    0x10400008,0,                     // no eligible skit -> done
+    CALL(0x139938),0x3404FFFF,        // allocate a retail sound channel
+    0x304400FF,0x24050060,0x0000302D,
+    CALL(0x1374C8),0x24070001,
+    JUMP(0x11C370),0,                 // 26: resume ordinary field update
+    0x8FA20080,0x3C010021,           // 28: saved caller of the skit picker
+    0x34210000|(SKIT_POLL_RETURN&65535),
+    0x14410003,0,                     // real request -> retail random selection
+    0x03E00008,0x0000102D,            // preview only: use first without a roll
+    JUMP(0x190540),0,0,0,0            // last word: ID and reserved zero terminator
+};
+static_assert(SKIT_FN+sizeof skit_code==0x213E08);
+static const Edit skit_sites[]={
+    // The five strings in this area normally pass through sprintf on their
+    // way to the disabled logger. Point those format arguments at the empty
+    // string after the ID, never at executable instructions.
+    {0x13878C,0x24E53D80,0x24E53E07,"Redirect unused HD diagnostic"},
+    {0x1387CC,0x25053D98,0x25053E07,"Redirect unused SQ diagnostic"},
+    {0x138820,0x25253DB0,0x25253E07,"Redirect unused BD diagnostic"},
+    {0x1388C4,0x24E53DC8,0x24E53E07,"Redirect unused sound diagnostic"},
+    {0x138A98,0x24E53DF0,0x24E53E07,"Redirect unused sound bank diagnostic"},
+    {0x1296FC,0x0C064150,CALL(SKIT_RANDOM),"Preserve normal skit RNG and skip preview rolls"},
+    {0x11C290,0x30420100,JUMP(SKIT_FN),"Check for a newly available skit"},
+    {0x11C294,0x10400036,0x30420100,"Retain Select input"}
+};
+
+// Local script intervals only. Script text offsets below are unique across
+// all 461 retail SCED files. Keep the original play clock and save timestamps.
+enum { TIME_FN=0x210108, SMITH_FN=0x20FED0, SEED_FN=0x210788, SEED_LATE=0x213E50 };
+#define TO(op,pc,dest) ((op)|(uint16_t)(((int)(dest)-(int)(pc)-4)/4))
+static const uint32_t time_code[]={
+    0x1220000B,0x240920D7,           // no script; blacksmith's text offset
+    0x8E280008,TO(0x11090000,TIME_FN+12,SMITH_FN),
+    0x24094C2B,TO(0x11090000,TIME_FN+20,SEED_FN),
+    0x2409215A,0x15090004,           // Hope Town only
+    0x24092328,0xA2290FA7,0x00094A02,0xA2290FA8, // 18,000 -> 9,000 frames
+    JUMP(0x126B10),0
+};
+static const uint32_t smith_code[]={
+    0x24090091,0xA22913F5,0x240900F4,0xA22913F6, // elapsed / 1000 -> / 500
+    0x24090090,0xA229186D,0x24090080,0xA229186E, // commission factor 256 -> 128
+    JUMP(0x126B10),0
+};
+static const uint32_t seed_code[]={
+    // Keep the inclusive/exclusive boundaries paired in all three branches.
+    0x2409003D,0xA229151A,0xA2291875, // 31999 -> 15871
+    0x2409003E,0xA2291533,0xA2291721,0xA22918A4, // 32000 -> 15872
+    0x2409007C,0xA229153C,0xA229172A,0xA22918AD, // 63999 -> 31999
+    0x2409007D,0xA2291555,0xA2291751,0xA22918DC, // 64000 -> 32000
+    JUMP(SEED_LATE),0x240900A1
+};
+static const uint32_t seed_late_code[]={
+    // 162000 -> 96464. The final 216000 deadline stays unchanged.
+    0xA229155C,0xA2291575,0xA2291758,0xA229177F,0xA22918E3,
+    JUMP(0x126B10),0xA2291912
+};
+#undef TO
 #undef JUMP
 #undef CALL

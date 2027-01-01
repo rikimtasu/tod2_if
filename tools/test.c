@@ -2,7 +2,8 @@
 
 enum { PRICES, VICTORY, ECONOMY, CRITICAL, KILL, TP, BALANCED, OFF,
        POWER, STUN, RUN, GAUGE, CANCEL, RATE, DIALOGUE, EXTEND, REFINE, DOLL, TACTICS,
-       MISS, TOTAL, INSTANT, LONI, TITLE, HEAL, JUDAS, PENALTY, RESUME, FORTUNA, PSHOP, PGRADE, QUICK, GROUPS };
+       MISS, TOTAL, INSTANT, LONI, PRAYER, SKIT, TITLE, HEAL, JUDAS, PENALTY, RESUME, FORTUNA,
+       RESTAURANTS, BARBATOS, INTERVALS, PSHOP, PGRADE, QUICK, AIRSHIP, GROUPS };
 enum { ACTOR = 0x400000, STACK = 0x4FF000, STATE = 0x2FA000, GRADE = 0x1BADE0 };
 static TestGroup groups[GROUPS];
 static Overlays images;
@@ -15,6 +16,7 @@ static void load_patch(const char *dir) {
 }
 
 static unsigned apply(int g) {
+    if(g==AIRSHIP)return apply_group(&groups[g],WORLD,WORLD_SIZE,4);
     if(g==PRICES || g==PSHOP)return apply_group(&groups[g], SHOP, SHOP_SIZE, 2);
     if(g>=POWER)return apply_group(&groups[g],0x100000,BATTLE+BATTLE_SIZE-0x100000,4);
     return apply_group(&groups[g], BATTLE, BATTLE_SIZE, 4);
@@ -36,6 +38,7 @@ static void guards(void) {
     CHECK(!memcmp(other, images.battle, BATTLE_SIZE));
     for (int g = 0; g < GROUPS; g++) {
         reset();
+        if(g==AIRSHIP){CHECK(!apply(g));memcpy(ram+WORLD,images.world,WORLD_SIZE);}
         // Simulate a conflicting edit at each guard, including the final one.
         for (unsigned i = 0; i < groups[g].count; i++) {
             Command c = groups[g].cmd[i];
@@ -47,7 +50,7 @@ static void guards(void) {
         }
         CHECK(apply(g) > 0);
         CHECK(!apply(g));
-        if((g>=POWER && g<=CANCEL)||g==MISS||g==TOTAL||g==HEAL||g==PENALTY||g==FORTUNA){
+        if((g>=POWER && g<=CANCEL)||g==MISS||g==TOTAL||g==HEAL||g==PENALTY||g==FORTUNA||g==PRAYER||g==BARBATOS){
             memcpy(ram+BATTLE,images.battle,BATTLE_SIZE);
             unsigned first=0;
             while((groups[g].cmd[first].code>>24)==0xE0)first++;
@@ -70,10 +73,11 @@ static void guards(void) {
         reset();
         size_t n = read_scene(i, other, sizeof other);
         memcpy(ram+BATTLE, other, n);
+        if(i==1)CHECK(!apply(AIRSHIP));
         for (int g = 1; g <= OFF; g++) CHECK(!apply(g));
         CHECK(!apply(DOLL) && !apply(TACTICS) && !apply(QUICK));
         CHECK(!apply(JUDAS) && !apply(LONI) && !apply(PGRADE) && !apply(INSTANT));
-        CHECK(apply(MISS) && apply(TOTAL) && apply(HEAL) && apply(PENALTY) && apply(FORTUNA));
+        CHECK(apply(MISS) && apply(TOTAL) && apply(HEAL) && apply(PENALTY) && apply(FORTUNA) && apply(PRAYER) && apply(BARBATOS));
         for (int g=POWER;g<=CANCEL;g++) {CHECK(apply(g));CHECK(!memcmp(ram+BATTLE,other,n));}
     }
     reset();
@@ -83,7 +87,7 @@ static void guards(void) {
     static Overlays target;
     const Preset modes[]={BALANCED_DISC,PLUS_DISC,PSP_QOL_DISC};
     for(unsigned k=0;k<COUNT(modes);k++){
-        if(k==1)CHECK(apply(JUDAS)&&apply(PENALTY)&&apply(RESUME)&&apply(FORTUNA));
+        if(k==1)CHECK(apply(JUDAS)&&apply(PENALTY)&&apply(RESUME)&&apply(FORTUNA)&&apply(RESTAURANTS)&&apply(BARBATOS)&&apply(INTERVALS));
         if(k==2){
             reset();for(int g=TITLE;g<=PGRADE;g++)CHECK(apply(g));
             CHECK(!apply(VICTORY)&&!apply(PRICES));
@@ -92,6 +96,10 @@ static void guards(void) {
         CHECK(!memcmp(target.elf,ram+ELF_BASE,ELF_SIZE));
         CHECK(!memcmp(target.shop,ram+SHOP,SHOP_SIZE));
         CHECK(!memcmp(target.battle,ram+BATTLE,BATTLE_SIZE));
+        memcpy(ram+WORLD,images.world,WORLD_SIZE);
+        if(modes[k]!=PSP_QOL_DISC)CHECK(apply(AIRSHIP)==7);
+        CHECK(!memcmp(target.world,ram+WORLD,WORLD_SIZE));
+        memcpy(ram+BATTLE,target.battle,BATTLE_SIZE);
     }
     printf("OK: %u groups, conflicts, reloads and 20 alternate overlays; PNACH matches all 3 disc presets\n",GROUPS);
 }
@@ -544,6 +552,149 @@ static void finishers(void){
     puts("OK: Loni comedy trigger confined to deck brush with Kyle; Judas clear, story and probability gates");
 }
 
+static void final_prayer(void){
+    reset();
+    const unsigned target=ACTOR+0x400,move=ACTOR+0x800,effect=ACTOR+0xC00;
+    const unsigned record=0x1B834E + 2*564+7*10;
+    ram[ACTOR+0x149]=2;ram[record]=22;ram[record+4]=20;
+    r[A0]=ACTOR;r[A1]=0x86;r[RA]=0x110000;
+    run_instructions(0x2D3E50,0x110000,10000);
+    CHECK(r[V0]==record);
+    write32(target+0x21C,target+0x290);
+    for(int enabled=0;enabled<=1;enabled++){
+        if(enabled)CHECK(apply(PRAYER));
+        for(unsigned id=0;id<6;id++)for(unsigned flags=0;flags<64;flags++){
+            bool native=flags&1,active=flags&2,owner=flags&4,enemy=flags&8,
+                 present=flags&16,correct=flags&32;
+            ram[ACTOR+0x149]=id;ram[ACTOR+0x14C]=enemy;
+            ram[record]=correct?22:21;write32(ACTOR+0x224,present?record:0);
+            write32(STATE+0x1748,active?effect:0);write32(effect,owner?ACTOR:target);
+            ram[move+15]=native?100:0;
+            r[23]=move;r[S5]=ACTOR;r[S2]=target;r[S1]=13;
+            bool hit=native || (enabled && active && owner && !enemy && present && correct && id==2);
+            execute(0x2C4F6C,hit?0x2C502C:0x2C4FA0);
+            CHECK(r[S1]==(hit?100:13) && ram[move+15]==(native?100:0));
+        }
+    }
+    puts("OK: Senkou Bappa record lookup and 768 Final Prayer, normal arte, other owner and enemy cases");
+}
+
+// The last entry of an SCPK holds the event script. Some map packs exceed
+// OVERLAY_LIMIT, so read the directory and the final member separately.
+static unsigned read_script(unsigned index){
+    DiscFiles files;FILE *f=disc_stream(&files);
+    uint64_t start=member_offset(index),limit=member_offset(index+1);
+    if(start==limit)return 0;
+    uint8_t dir[256];
+    CHECK(limit>start+sizeof dir && limit<=2048ULL*files.archive.sector+files.archive.length);
+    CHECK(!fseek(f,start,SEEK_SET) && fread(dir,1,sizeof dir,f)==sizeof dir);
+    unsigned count=u32(dir+8);CHECK(!memcmp(dir,"SCPK",4) && count && count<=60);
+    start+=16+count*4;
+    for(unsigned j=1;j<count;j++)start+=u32(dir+12+4*j);
+    unsigned n=u32(dir+12+4*count);
+    enum { SRC=0x350000, DICT=0x430000 };
+    CHECK(n>=9 && n<=65536 && start+n<=limit);
+    CHECK(!fseek(f,start,SEEK_SET) && fread(ram+SRC,1,n,f)==n);
+    unsigned len=u32(ram+SRC+5),size=u32(ram+SRC+1);
+    CHECK(len>=16 && len<=65536 && size+9==n);
+    if(ram[SRC]==0){CHECK(size==len);memcpy(ram+ACTOR,ram+SRC+9,len);}
+    else if(ram[SRC]==3)CHECK(unpack_type3(ram+SRC,n,ram+ACTOR,65536)==len);
+    else{
+        CHECK(ram[SRC]==1);r[A0]=ACTOR;r[A1]=SRC+9;r[A2]=SRC+n;r[A3]=DICT;r[RA]=0x110000;
+        run_instructions(0x10A1B0,0x110000,3000000);
+    }
+    CHECK(!memcmp(ram+ACTOR,"SCED",4) && u32(ram+ACTOR+8)<len);
+    return len;
+}
+
+// Check all three script branches that compare elapsed time against garden
+// boundaries. Recover the 20-bit SCED integer at each comparison.
+static void seed_limits(uint8_t *p,bool fast){
+    const unsigned sites[]={0x1518,0x1531,0x153A,0x1553,0x155C,0x1575,0x157E,
+        0x171F,0x1728,0x174F,0x1758,0x177F,0x1788,0x17AA,
+        0x1873,0x18A2,0x18AB,0x18DA,0x18E3,0x1912,0x191B};
+    const unsigned retail[]={31999,32000,63999,64000,161999,162000,215999,216000};
+    const unsigned tuned[]={15871,15872,31999,32000,96463,96464,215999,216000};
+    for(unsigned i=0;i<COUNT(sites);i++){
+        uint8_t *q=p+sites[i];unsigned j=i<7?i:i<14?i-6:i-14;
+        unsigned n=(unsigned)(q[0]&15)*65536+u16(q+1);
+        CHECK((q[0]&240)==160 && n==(fast?tuned[j]:retail[j]));
+        CHECK(q[3]==(j%2?0xCE:0xCF));
+        if(!fast){q[0]=160+(tuned[j]>>16);q[1]=tuned[j];q[2]=tuned[j]>>8;}
+    }
+}
+
+static void field_scripts(void){
+    reset();CHECK(apply(RESTAURANTS)&&apply(INTERVALS));unsigned loaded=0,changed=0;
+    for(unsigned i=0x18A1;i<=0x1A86;i++){
+        unsigned n=read_script(i);if(!n)continue;
+        loaded++;memcpy(other,ram+ACTOR,n);
+        if(i==0x18DC){
+            CHECK(other[0x10D8]==0x81 && other[0x1120]==0x81 && other[0x11D2]==0x84);
+            CHECK(other[0x11A1]==45 && other[0x11EE]==40);
+            other[0x10D8]=other[0x1120]=0x83;other[0x11D2]=0x82;
+            other[0x11A1]=other[0x11EE]=50;
+        }
+        if(i==0x1964){
+            CHECK(other[0x4BC]==60 && other[0x50C]==60 && other[0x55E]==60);
+            CHECK(other[0x5AD]==0x86 && other[0x5B7]==0x86);
+            other[0x4BC]=other[0x50C]=other[0x55E]=45;
+            other[0x5AD]=other[0x5B7]=0x84;
+        }
+        if(i==0x18D1){
+            CHECK(u16(other+0x13F5)==0xE893 && u16(other+0x186D)==0x0091);
+            other[0x13F5]=0x91;other[0x13F6]=0xF4;
+            other[0x186D]=0x90;other[0x186E]=0x80;
+        }
+        if(i==0x1903)seed_limits(other,false);
+        if(i==0x1961){
+            CHECK(other[0xFA6]==0xA0 && u16(other+0xFA7)==18000);
+            other[0xFA7]=9000&255;other[0xFA8]=9000>>8;
+        }
+        changed+=memcmp(other,ram+ACTOR,n)!=0;
+        for(int pass=0;pass<2;pass++){
+            r[S1]=ACTOR;execute(0x11E23C,0x126B10);
+            CHECK(r[RA]==0x11E244);
+            execute(0x11E244,0x11BAE0);
+            CHECK(r[RA]==0x11E24C && !memcmp(other,ram+ACTOR,n));
+            if(i==0x1903)seed_limits(ram+ACTOR,true);
+        }
+    }
+    CHECK(loaded==461 && changed==5);
+    puts("OK: 461 SCED scripts; only serving, sushi, smith, seed and Hope Town operands changed on load and reload");
+}
+
+static void skit_chime(void){
+    reset();CHECK(apply(SKIT));r[19]=0x1D0000;
+    // Select, chat-locked and non-poll frames cannot start a scan.
+    for(unsigned frame=0;frame<128;frame++){
+        ram[0x1CEF64]=frame;r[V0]=0x100;execute(0x11C290,0x11C29C);
+        ram[0x1BA14E]=128;r[V0]=0;execute(0x11C290,0x11C370);
+        ram[0x1BA14E]=0;
+        if(frame%64){r[V0]=0;execute(0x11C290,0x11C370);}
+    }
+    ram[0x1CEF64]=64;
+    const unsigned ids[]={0,12,12,20,20,0,20,20,0};
+    unsigned alerts=0;
+    for(unsigned i=0;i<COUNT(ids);i++){
+        unsigned id=ids[i];bool notify=id && (!i||ids[i-1]!=id);
+        r[V0]=0;execute(0x11C290,0x100BD0); // selector prologue, stop at mode lookup
+        // Supply an eligible list as produced by the game's condition scan.
+        write16(0x24A878,id);write16(0x24A87A,77);write16(0x24A888,id?2:0);
+        r[S1]=r[S6]=0x250000;
+        resume_execution(0x1296F0,notify?0x139938:0x11C370);
+        if(notify){
+            CHECK(r[A0]==65535);r[V0]=7;resume_execution(r[RA],0x1374C8);
+            CHECK(r[A0]==7 && r[A1]==0x60 && !r[A2] && r[A3]==1);
+            resume_execution(r[RA],0x11C370);alerts++;
+        }
+        CHECK(r[SP]==STACK && u16(ram+0x213E04)==id && !ram[0x213E07]);
+    }
+    CHECK(alerts==3);
+    write32(STACK+0x80,0x11C334);execute(0x1296FC,0x190540); // genuine Select still rolls
+    puts("OK: skit notification gates, changed candidate, repeats, sound arguments and retained Select RNG");
+}
+
 static void boss_hp(void){
     const unsigned packs[]={0x1FF4,0x1FFD,0x1FFF,0x2004};
     for(unsigned i=0;i<COUNT(packs);i++){
@@ -564,6 +715,77 @@ static void boss_hp(void){
         r[A0]=status;execute(0x2E8574,0x151298);CHECK(u32(ram+hp)==(final?150000:before));
     }
     puts("OK: Fortuna 200000 -> 150000 base HP; three retail controls including a second 200000-HP enemy");
+}
+
+static void counters(void){
+    static uint8_t original[4096];
+    const unsigned packs[]={0x1FFC,0x2000,0x2001};
+    const unsigned en=0x350000;
+    for(unsigned i=0;i<COUNT(packs);i++){
+        reset();CHECK(apply(BARBATOS));
+        size_t size=read_member(packs[i],other);
+        unsigned off=u32(other+12),len=u32(other+16);
+        CHECK(size>=20 && off<size && len<=size-off);
+        unsigned n=unpack_type3(other+off,len,original,sizeof original);
+        unsigned table=u32(original+0x54),actions=u32(original+0x5C);
+        for(unsigned level=0;level<6;level++){
+            memcpy(ram+en,original,n);r[S0]=en;r[20]=n;ram[0x1BE2E9]=level;
+            write32(STACK+8,ACTOR);execute(0x2E857C,0x2E8810);
+            CHECK(r[A0]==ACTOR);
+            bool reduce=i==2 && level<2;
+            if(!reduce)CHECK(!memcmp(ram+en,original,n));
+            if(i!=2)continue;
+            CHECK(n==2848 && table==0x910 && u32(original+0x58)==11);
+            CHECK(!memcmp(ram+en+table,original+table,28*6));
+            for(unsigned j=6;j<11;j++){
+                r[S0]=ACTOR;r[S2]=en+table+j*28;r[S6]=en+actions;
+                unsigned move=ram[r[S2]+8];
+                CHECK(move>=8 && move<=10 && u16(ram+r[S2])==(j<8?1:10));
+                for(int funded=0;funded<=1;funded++){
+                    unsigned chosen=0;
+                    write_float(ACTOR+0x178,funded?100:0);
+                    for(unsigned roll=0;roll<100;roll++){
+                        r[V0]=roll;r[S1]=0;
+                        execute(0x2DB1A0,0x2DB24C);
+                        unsigned action=ram[ACTOR+0x245];
+                        CHECK(!action || action==move);
+                        CHECK(u32(ram+ACTOR+0x268)==en+actions+action*20);
+                        chosen+=action==move;
+                    }
+                    CHECK(chosen==(funded?(reduce?50:100):0));
+                }
+            }
+        }
+    }
+    puts("OK: 3 Barbatos templates; 6000 counter rolls across difficulty and TP levels");
+}
+
+static void flight(void){
+    CHECK(read_member(0x2324,other)==WORLD_SIZE && !memcmp(other,images.world,WORLD_SIZE));
+    for(unsigned patched=0;patched<=1;patched++){
+        reset();memcpy(ram+WORLD,images.world,WORLD_SIZE);
+        if(patched)CHECK(apply(AIRSHIP)==7);
+        for(unsigned input=0;input<256;input++){
+            ram[0x1F584C]=input;
+            execute(0x2D1398,0x2D13D4);
+            float speed=input/(patched?204.f:255.f);
+            CHECK(fp[2].f==(speed<.12f?.12f:speed));
+        }
+        for(int dist=0;dist<=26;dist++){
+            bool allowed=dist<=(patched?20:14);
+            fp[22].f=100;fp[1].f=100-dist;r[S0]=ACTOR;
+            execute(0x2D19C0,allowed?0x2D19F4:0x2D19E0);
+            execute(0x2D1D5C,allowed?0x2D1D48:0x2D1D8C);
+        }
+        for(unsigned phase=0;phase<2;phase++){
+            unsigned pc=phase?0x2D1B74:0x2D17E4;
+            execute(pc,pc+8);CHECK(fp[21].f==(patched?2.f:2.5f));
+            pc=phase?0x2D1BD0:0x2D1840;
+            execute(pc,pc+8);CHECK(fp[0].f==(patched?3.f:3.5f));
+        }
+        r[30]=0;execute(0x2D19B0,0x2D19E4);CHECK(ram[ACTOR+0x2FB]==1);
+    }
+    puts("OK: 256 airship throttle values, landing and warning thresholds, radii and terrain lockout");
 }
 
 static void portable_table(const char *path){
@@ -643,6 +865,8 @@ int main(int argc, char **argv) {
     load_patch(argc > 2 ? argv[2] : DEFAULT_OUTPUT);
     guards();
     boss_hp();
+    field_scripts();skit_chime();
+    counters();flight();
     close_disc();
     shop();
     counter();
@@ -652,6 +876,7 @@ int main(int argc, char **argv) {
     actions();
     physical();movement();blaster();encounters();fixes();messages();
     practice();results();finishers();
+    final_prayer();
     if(argc>=4)portable_table(argv[3]);
     suspend_test(argc>=5?argv[4]:NULL);
     return 0;

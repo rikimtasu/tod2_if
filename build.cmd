@@ -56,7 +56,7 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 "%XDELTA3%" -d -D -s "%SOURCE%" "%OUT%\candidate.tmp" "%OUT%\TOD2-rebuilt.iso"
 if errorlevel 1 exit /b 1
-fc.exe /b "%OUT%\TOD2-%PRESET%.iso" "%OUT%\TOD2-rebuilt.iso"
+tools\image.exe compare "%OUT%\TOD2-%PRESET%.iso" "%OUT%\TOD2-rebuilt.iso"
 if errorlevel 1 exit /b 1
 ren "%OUT%\candidate.tmp" TOD2-SLPS-25172-%PRESET%.xdelta
 exit /b %errorlevel%

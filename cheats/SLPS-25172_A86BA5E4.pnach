@@ -1539,6 +1539,339 @@ patch=1,EE,202CED4C,extended,0002180B
 // Retain the deck brush's one-in-two roll
 patch=1,EE,202CED54,extended,24150002
 
+[ToD2 - Final Prayer]
+description=Give Loni's active Final Prayer the mystic arte accuracy marker.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E03B0008,extended,0014DB80
+patch=1,EE,E03A03E0,extended,0014DB82
+patch=1,EE,E0390000,extended,0014DB84
+patch=1,EE,E0380000,extended,0014DB86
+patch=1,EE,E03736E0,extended,00102748
+patch=1,EE,E0360C05,extended,0010274A
+patch=1,EE,E0355453,extended,00210010
+patch=1,EE,E0345241,extended,00210012
+patch=1,EE,E0332054,extended,00210014
+patch=1,EE,E0324F42,extended,00210016
+patch=1,EE,E031544F,extended,00210018
+patch=1,EE,E0304D20,extended,0021001A
+patch=1,EE,E02F4143,extended,0021001C
+patch=1,EE,E02E4452,extended,0021001E
+patch=1,EE,E02D4320,extended,00210020
+patch=1,EE,E02C4B48,extended,00210022
+patch=1,EE,E02B0000,extended,00210024
+patch=1,EE,E02A0000,extended,00210026
+patch=1,EE,E0292A2A,extended,00210028
+patch=1,EE,E0284553,extended,0021002A
+patch=1,EE,E027534E,extended,0021002C
+patch=1,EE,E0262045,extended,0021002E
+patch=1,EE,E025434D,extended,00210030
+patch=1,EE,E0245241,extended,00210032
+patch=1,EE,E0230044,extended,00210034
+patch=1,EE,E0220000,extended,00210036
+patch=1,EE,E0212121,extended,00210038
+patch=1,EE,E0204E55,extended,0021003A
+patch=1,EE,E01F4F46,extended,0021003C
+patch=1,EE,E01E4D52,extended,0021003E
+patch=1,EE,E01D5441,extended,00210040
+patch=1,EE,E01C0000,extended,00210042
+patch=1,EE,E01B0000,extended,00210044
+patch=1,EE,E01A0000,extended,00210046
+patch=1,EE,E0192121,extended,00210048
+patch=1,EE,E0184F4E,extended,0021004A
+patch=1,EE,E0174320,extended,0021004C
+patch=1,EE,E0165241,extended,0021004E
+patch=1,EE,E0150044,extended,00210050
+patch=1,EE,E0140000,extended,00210052
+patch=1,EE,E0130000,extended,00210054
+patch=1,EE,E0120000,extended,00210056
+// Resident helper
+patch=1,EE,20210010,extended,92A20149
+// Resident helper
+patch=1,EE,20210014,extended,38420002
+// Resident helper
+patch=1,EE,20210018,extended,1440000D
+// Resident helper
+patch=1,EE,2021001C,extended,3C020030
+// Resident helper
+patch=1,EE,20210020,extended,8C42B748
+// Resident helper
+patch=1,EE,20210024,extended,1040000A
+// Resident helper
+patch=1,EE,20210028,extended,92A1014C
+// Resident helper
+patch=1,EE,2021002C,extended,14200008
+// Resident helper
+patch=1,EE,20210030,extended,8C420000
+// Resident helper
+patch=1,EE,20210034,extended,14550006
+// Resident helper
+patch=1,EE,20210038,extended,8EA20224
+// Resident helper
+patch=1,EE,2021003C,extended,10400004
+// Resident helper
+patch=1,EE,20210040,extended,24010016
+// Resident helper
+patch=1,EE,20210044,extended,90420000
+// Resident helper
+patch=1,EE,20210048,extended,50410001
+// Resident helper
+patch=1,EE,2021004C,extended,24030064
+// Resident helper
+patch=1,EE,20210050,extended,03E00008
+// Resident helper
+patch=1,EE,20210054,extended,24020064
+patch=1,EE,E02D0149,extended,00210010
+patch=1,EE,E02C92A2,extended,00210012
+patch=1,EE,E02B0002,extended,00210014
+patch=1,EE,E02A3842,extended,00210016
+patch=1,EE,E029000D,extended,00210018
+patch=1,EE,E0281440,extended,0021001A
+patch=1,EE,E0270030,extended,0021001C
+patch=1,EE,E0263C02,extended,0021001E
+patch=1,EE,E025B748,extended,00210020
+patch=1,EE,E0248C42,extended,00210022
+patch=1,EE,E023000A,extended,00210024
+patch=1,EE,E0221040,extended,00210026
+patch=1,EE,E021014C,extended,00210028
+patch=1,EE,E02092A1,extended,0021002A
+patch=1,EE,E01F0008,extended,0021002C
+patch=1,EE,E01E1420,extended,0021002E
+patch=1,EE,E01D0000,extended,00210030
+patch=1,EE,E01C8C42,extended,00210032
+patch=1,EE,E01B0006,extended,00210034
+patch=1,EE,E01A1455,extended,00210036
+patch=1,EE,E0190224,extended,00210038
+patch=1,EE,E0188EA2,extended,0021003A
+patch=1,EE,E0170004,extended,0021003C
+patch=1,EE,E0161040,extended,0021003E
+patch=1,EE,E0150016,extended,00210040
+patch=1,EE,E0142401,extended,00210042
+patch=1,EE,E0130000,extended,00210044
+patch=1,EE,E0129042,extended,00210046
+patch=1,EE,E0110001,extended,00210048
+patch=1,EE,E0105041,extended,0021004A
+patch=1,EE,E00F0064,extended,0021004C
+patch=1,EE,E00E2403,extended,0021004E
+patch=1,EE,E00D0008,extended,00210050
+patch=1,EE,E00C03E0,extended,00210052
+patch=1,EE,E00B0064,extended,00210054
+patch=1,EE,E00A2402,extended,00210056
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0092400,extended,002AEA84
+patch=1,EE,E0080004,extended,002AEA86
+patch=1,EE,E0072B6C,extended,002E90D4
+patch=1,EE,E0068CA2,extended,002E90D6
+patch=1,EE,E005000F,extended,002C4F6C
+patch=1,EE,E00482E3,extended,002C4F6E
+patch=1,EE,E0030064,extended,002C4F70
+patch=1,EE,E0022402,extended,002C4F72
+// Final Prayer: use the retail mystic arte hit check
+patch=1,EE,202C4F6C,extended,0C084004
+// Keep the move's own accuracy marker by default
+patch=1,EE,202C4F70,extended,82E3000F
+
+[ToD2 - Skit chime]
+description=Play a menu cue when a new skit is available. Select still opens it.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0950008,extended,0014DB80
+patch=1,EE,E09403E0,extended,0014DB82
+patch=1,EE,E0930000,extended,0014DB84
+patch=1,EE,E0920000,extended,0014DB86
+patch=1,EE,E09136E0,extended,00102748
+patch=1,EE,E0900C05,extended,0010274A
+patch=1,EE,E08F5453,extended,00213D68
+patch=1,EE,E08E5241,extended,00213D6A
+patch=1,EE,E08D2054,extended,00213D6C
+patch=1,EE,E08C4E49,extended,00213D6E
+patch=1,EE,E08B5449,extended,00213D70
+patch=1,EE,E08A5320,extended,00213D72
+patch=1,EE,E089554F,extended,00213D74
+patch=1,EE,E088444E,extended,00213D76
+patch=1,EE,E0875320,extended,00213D78
+patch=1,EE,E0865359,extended,00213D7A
+patch=1,EE,E0850000,extended,00213D7C
+patch=1,EE,E0840000,extended,00213D7E
+patch=1,EE,E0832A2A,extended,00213D80
+patch=1,EE,E0824552,extended,00213D82
+patch=1,EE,E0814441,extended,00213D84
+patch=1,EE,E0804820,extended,00213D86
+patch=1,EE,E07F2844,extended,00213D88
+patch=1,EE,E07E6425,extended,00213D8A
+patch=1,EE,E07D2029,extended,00213D8C
+patch=1,EE,E07C4928,extended,00213D8E
+patch=1,EE,E07B504F,extended,00213D90
+patch=1,EE,E07A0029,extended,00213D92
+patch=1,EE,E0790000,extended,00213D94
+patch=1,EE,E0780000,extended,00213D96
+patch=1,EE,E0772A2A,extended,00213D98
+patch=1,EE,E0764552,extended,00213D9A
+patch=1,EE,E0754441,extended,00213D9C
+patch=1,EE,E0745320,extended,00213D9E
+patch=1,EE,E0732851,extended,00213DA0
+patch=1,EE,E0726425,extended,00213DA2
+patch=1,EE,E0712029,extended,00213DA4
+patch=1,EE,E0704928,extended,00213DA6
+patch=1,EE,E06F504F,extended,00213DA8
+patch=1,EE,E06E0029,extended,00213DAA
+patch=1,EE,E06D0000,extended,00213DAC
+patch=1,EE,E06C0000,extended,00213DAE
+patch=1,EE,E06B2A2A,extended,00213DB0
+patch=1,EE,E06A4552,extended,00213DB2
+patch=1,EE,E0694441,extended,00213DB4
+patch=1,EE,E0684220,extended,00213DB6
+patch=1,EE,E0672844,extended,00213DB8
+patch=1,EE,E0666425,extended,00213DBA
+patch=1,EE,E0652029,extended,00213DBC
+patch=1,EE,E0644528,extended,00213DBE
+patch=1,EE,E0632945,extended,00213DC0
+patch=1,EE,E0620000,extended,00213DC2
+patch=1,EE,E0610000,extended,00213DC4
+patch=1,EE,E0600000,extended,00213DC6
+patch=1,EE,E05F2A2A,extended,00213DC8
+patch=1,EE,E05E4552,extended,00213DCA
+patch=1,EE,E05D4441,extended,00213DCC
+patch=1,EE,E05C4820,extended,00213DCE
+patch=1,EE,E05B4553,extended,00213DD0
+patch=1,EE,E05A564E,extended,00213DD2
+patch=1,EE,E0592528,extended,00213DD4
+patch=1,EE,E0582964,extended,00213DD6
+patch=1,EE,E0572820,extended,00213DD8
+patch=1,EE,E0564F49,extended,00213DDA
+patch=1,EE,E0552950,extended,00213DDC
+patch=1,EE,E0540000,extended,00213DDE
+patch=1,EE,E0532A2A,extended,00213DE0
+patch=1,EE,E0524E49,extended,00213DE2
+patch=1,EE,E0515449,extended,00213DE4
+patch=1,EE,E0505320,extended,00213DE6
+patch=1,EE,E04F5359,extended,00213DE8
+patch=1,EE,E04E4820,extended,00213DEA
+patch=1,EE,E04D0053,extended,00213DEC
+patch=1,EE,E04C0000,extended,00213DEE
+patch=1,EE,E04B2A2A,extended,00213DF0
+patch=1,EE,E04A4552,extended,00213DF2
+patch=1,EE,E0494441,extended,00213DF4
+patch=1,EE,E0485220,extended,00213DF6
+patch=1,EE,E0475345,extended,00213DF8
+patch=1,EE,E0464220,extended,00213DFA
+patch=1,EE,E0454D47,extended,00213DFC
+patch=1,EE,E0445320,extended,00213DFE
+patch=1,EE,E0432051,extended,00213E00
+patch=1,EE,E0426425,extended,00213E02
+patch=1,EE,E041252F,extended,00213E04
+patch=1,EE,E0400064,extended,00213E06
+patch=1,EE,E03F3D80,extended,0013878C
+patch=1,EE,E03E24E5,extended,0013878E
+patch=1,EE,E03D3D98,extended,001387CC
+patch=1,EE,E03C2505,extended,001387CE
+patch=1,EE,E03B3DB0,extended,00138820
+patch=1,EE,E03A2525,extended,00138822
+patch=1,EE,E0393DC8,extended,001388C4
+patch=1,EE,E03824E5,extended,001388C6
+patch=1,EE,E0373DF0,extended,00138A98
+patch=1,EE,E03624E5,extended,00138A9A
+patch=1,EE,E0354150,extended,001296FC
+patch=1,EE,E0340C06,extended,001296FE
+patch=1,EE,E0330100,extended,0011C290
+patch=1,EE,E0323042,extended,0011C292
+patch=1,EE,E0310036,extended,0011C294
+patch=1,EE,E0301040,extended,0011C296
+// Resident helper
+patch=1,EE,20213D68,extended,10400003
+// Resident helper
+patch=1,EE,20213D6C,extended,3C08001C
+// Resident helper
+patch=1,EE,20213D70,extended,080470A6
+// Resident helper
+patch=1,EE,20213D74,extended,00000000
+// Resident helper
+patch=1,EE,20213D78,extended,9108A14E
+// Resident helper
+patch=1,EE,20213D7C,extended,9269EF64
+// Resident helper
+patch=1,EE,20213D80,extended,31080080
+// Resident helper
+patch=1,EE,20213D84,extended,3129003F
+// Resident helper
+patch=1,EE,20213D88,extended,01094025
+// Resident helper
+patch=1,EE,20213D8C,extended,15000010
+// Resident helper
+patch=1,EE,20213D90,extended,00000000
+// Resident helper
+patch=1,EE,20213D94,extended,0C04A544
+// Resident helper
+patch=1,EE,20213D98,extended,00000000
+// Resident helper
+patch=1,EE,20213D9C,extended,3C080021
+// Resident helper
+patch=1,EE,20213DA0,extended,95093E04
+// Resident helper
+patch=1,EE,20213DA4,extended,1122000A
+// Resident helper
+patch=1,EE,20213DA8,extended,A5023E04
+// Resident helper
+patch=1,EE,20213DAC,extended,10400008
+// Resident helper
+patch=1,EE,20213DB0,extended,00000000
+// Resident helper
+patch=1,EE,20213DB4,extended,0C04E64E
+// Resident helper
+patch=1,EE,20213DB8,extended,3404FFFF
+// Resident helper
+patch=1,EE,20213DBC,extended,304400FF
+// Resident helper
+patch=1,EE,20213DC0,extended,24050060
+// Resident helper
+patch=1,EE,20213DC4,extended,0000302D
+// Resident helper
+patch=1,EE,20213DC8,extended,0C04DD32
+// Resident helper
+patch=1,EE,20213DCC,extended,24070001
+// Resident helper
+patch=1,EE,20213DD0,extended,080470DC
+// Resident helper
+patch=1,EE,20213DD4,extended,00000000
+// Resident helper
+patch=1,EE,20213DD8,extended,8FA20080
+// Resident helper
+patch=1,EE,20213DDC,extended,3C010021
+// Resident helper
+patch=1,EE,20213DE0,extended,34213D9C
+// Resident helper
+patch=1,EE,20213DE4,extended,14410003
+// Resident helper
+patch=1,EE,20213DE8,extended,00000000
+// Resident helper
+patch=1,EE,20213DEC,extended,03E00008
+// Resident helper
+patch=1,EE,20213DF0,extended,0000102D
+// Resident helper
+patch=1,EE,20213DF4,extended,08064150
+// Resident helper
+patch=1,EE,20213DF8,extended,00000000
+// Resident helper
+patch=1,EE,20213DFC,extended,00000000
+// Resident helper
+patch=1,EE,20213E00,extended,00000000
+// Resident helper
+patch=1,EE,20213E04,extended,00000000
+// Redirect unused HD diagnostic
+patch=1,EE,2013878C,extended,24E53E07
+// Redirect unused SQ diagnostic
+patch=1,EE,201387CC,extended,25053E07
+// Redirect unused BD diagnostic
+patch=1,EE,20138820,extended,25253E07
+// Redirect unused sound diagnostic
+patch=1,EE,201388C4,extended,24E53E07
+// Redirect unused sound bank diagnostic
+patch=1,EE,20138A98,extended,24E53E07
+// Preserve normal skit RNG and skip preview rolls
+patch=1,EE,201296FC,extended,0C084F76
+// Check for a newly available skit
+patch=1,EE,2011C290,extended,08084F5A
+// Retain Select input
+patch=1,EE,2011C294,extended,30420100
+
 [ToD2 - Title growth]
 description=Rebuild future growth from each character's original profile when switching titles.
 // Require the matching overlay and all original values before writing.
@@ -1860,6 +2193,485 @@ patch=1,EE,E0010C05,extended,002E8576
 // Fortuna: 75 percent base HP before difficulty scaling
 patch=1,EE,202E8574,extended,0C083FF4
 
+[ToD2 - PSP - Restaurants]
+description=Ease serving and sushi orders, especially for Harold.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E06B0008,extended,0014DB80
+patch=1,EE,E06A03E0,extended,0014DB82
+patch=1,EE,E0690000,extended,0014DB84
+patch=1,EE,E0680000,extended,0014DB86
+patch=1,EE,E06736E0,extended,00102748
+patch=1,EE,E0660C05,extended,0010274A
+patch=1,EE,E0652121,extended,00210058
+patch=1,EE,E0644946,extended,0021005A
+patch=1,EE,E063444E,extended,0021005C
+patch=1,EE,E0624320,extended,0021005E
+patch=1,EE,E0615241,extended,00210060
+patch=1,EE,E0600044,extended,00210062
+patch=1,EE,E05F0000,extended,00210064
+patch=1,EE,E05E0000,extended,00210066
+patch=1,EE,E05D3F3F,extended,00210068
+patch=1,EE,E05C5245,extended,0021006A
+patch=1,EE,E05B4F52,extended,0021006C
+patch=1,EE,E05A0052,extended,0021006E
+patch=1,EE,E0593F3F,extended,00210070
+patch=1,EE,E0584552,extended,00210072
+patch=1,EE,E0575254,extended,00210074
+patch=1,EE,E0560059,extended,00210076
+patch=1,EE,E0552A2A,extended,00210078
+patch=1,EE,E0544843,extended,0021007A
+patch=1,EE,E0534345,extended,0021007C
+patch=1,EE,E052204B,extended,0021007E
+patch=1,EE,E0514147,extended,00210080
+patch=1,EE,E050454D,extended,00210082
+patch=1,EE,E04F4420,extended,00210084
+patch=1,EE,E04E5441,extended,00210086
+patch=1,EE,E04D0041,extended,00210088
+patch=1,EE,E04C0000,extended,0021008A
+patch=1,EE,E04B0000,extended,0021008C
+patch=1,EE,E04A0000,extended,0021008E
+patch=1,EE,E0492121,extended,00210090
+patch=1,EE,E0484946,extended,00210092
+patch=1,EE,E047444E,extended,00210094
+patch=1,EE,E0465220,extended,00210096
+patch=1,EE,E0455345,extended,00210098
+patch=1,EE,E0444D55,extended,0021009A
+patch=1,EE,E0432045,extended,0021009C
+patch=1,EE,E0424144,extended,0021009E
+patch=1,EE,E0414154,extended,002100A0
+patch=1,EE,E0400000,extended,002100A2
+patch=1,EE,E03F0000,extended,002100A4
+patch=1,EE,E03E0000,extended,002100A6
+patch=1,EE,E03D2121,extended,002100A8
+patch=1,EE,E03C4946,extended,002100AA
+patch=1,EE,E03B444E,extended,002100AC
+patch=1,EE,E03A5320,extended,002100AE
+patch=1,EE,E0395641,extended,002100B0
+patch=1,EE,E0382045,extended,002100B2
+patch=1,EE,E0374144,extended,002100B4
+patch=1,EE,E0364154,extended,002100B6
+patch=1,EE,E0350000,extended,002100B8
+patch=1,EE,E0340000,extended,002100BA
+patch=1,EE,E0330000,extended,002100BC
+patch=1,EE,E0320000,extended,002100BE
+patch=1,EE,E0312A2A,extended,002100C0
+patch=1,EE,E0304843,extended,002100C2
+patch=1,EE,E02F4345,extended,002100C4
+patch=1,EE,E02E204B,extended,002100C6
+patch=1,EE,E02D5246,extended,002100C8
+patch=1,EE,E02C4545,extended,002100CA
+patch=1,EE,E02B5320,extended,002100CC
+patch=1,EE,E02A5A49,extended,002100CE
+patch=1,EE,E0290045,extended,002100D0
+patch=1,EE,E0280000,extended,002100D2
+patch=1,EE,E0270000,extended,002100D4
+patch=1,EE,E0260000,extended,002100D6
+patch=1,EE,E0256EB8,extended,0011E244
+patch=1,EE,E0240C04,extended,0011E246
+patch=1,EE,E0230000,extended,0011E248
+patch=1,EE,E0220000,extended,0011E24A
+// Resident helper
+patch=1,EE,20210058,extended,1220001D
+// Resident helper
+patch=1,EE,2021005C,extended,35294353
+// Resident helper
+patch=1,EE,20210060,extended,8E280000
+// Resident helper
+patch=1,EE,20210064,extended,1509001A
+// Resident helper
+patch=1,EE,20210068,extended,8E280004
+// Resident helper
+patch=1,EE,2021006C,extended,8E290008
+// Resident helper
+patch=1,EE,20210070,extended,390A0070
+// Resident helper
+patch=1,EE,20210074,extended,1540000B
+// Resident helper
+patch=1,EE,20210078,extended,392A2BE1
+// Resident helper
+patch=1,EE,2021007C,extended,15400014
+// Resident helper
+patch=1,EE,20210080,extended,240A0083
+// Resident helper
+patch=1,EE,20210084,extended,A22A1120
+// Resident helper
+patch=1,EE,20210088,extended,A22A10D8
+// Resident helper
+patch=1,EE,2021008C,extended,240A0082
+// Resident helper
+patch=1,EE,20210090,extended,A22A11D2
+// Resident helper
+patch=1,EE,20210094,extended,240A0032
+// Resident helper
+patch=1,EE,20210098,extended,A22A11A1
+// Resident helper
+patch=1,EE,2021009C,extended,1000000C
+// Resident helper
+patch=1,EE,202100A0,extended,A22A11EE
+// Resident helper
+patch=1,EE,202100A4,extended,390A003A
+// Resident helper
+patch=1,EE,202100A8,extended,15400009
+// Resident helper
+patch=1,EE,202100AC,extended,392A1D2F
+// Resident helper
+patch=1,EE,202100B0,extended,15400007
+// Resident helper
+patch=1,EE,202100B4,extended,240A002D
+// Resident helper
+patch=1,EE,202100B8,extended,A22A04BC
+// Resident helper
+patch=1,EE,202100BC,extended,A22A050C
+// Resident helper
+patch=1,EE,202100C0,extended,A22A055E
+// Resident helper
+patch=1,EE,202100C4,extended,240A0084
+// Resident helper
+patch=1,EE,202100C8,extended,A22A05AD
+// Resident helper
+patch=1,EE,202100CC,extended,A22A05B7
+// Resident helper
+patch=1,EE,202100D0,extended,08046EB8
+// Resident helper
+patch=1,EE,202100D4,extended,00000000
+// PSP-style serving and sushi difficulty
+patch=1,EE,2011E244,extended,0C084016
+// Begin SCED signature check
+patch=1,EE,2011E248,extended,3C094445
+
+[ToD2 - PSP - Barbatos III]
+description=Easy and Normal: halve five guaranteed AI response weights in the third fight.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E03B0008,extended,0014DB80
+patch=1,EE,E03A03E0,extended,0014DB82
+patch=1,EE,E0390000,extended,0014DB84
+patch=1,EE,E0380000,extended,0014DB86
+patch=1,EE,E03736E0,extended,00102748
+patch=1,EE,E0360C05,extended,0010274A
+patch=1,EE,E0352A2A,extended,00213E08
+patch=1,EE,E0344552,extended,00213E0A
+patch=1,EE,E0334441,extended,00213E0C
+patch=1,EE,E0325220,extended,00213E0E
+patch=1,EE,E0315345,extended,00213E10
+patch=1,EE,E0305620,extended,00213E12
+patch=1,EE,E02F494F,extended,00213E14
+patch=1,EE,E02E4543,extended,00213E16
+patch=1,EE,E02D0000,extended,00213E18
+patch=1,EE,E02C0000,extended,00213E1A
+patch=1,EE,E02B0000,extended,00213E1C
+patch=1,EE,E02A0000,extended,00213E1E
+patch=1,EE,E0292A2A,extended,00213E20
+patch=1,EE,E0284544,extended,00213E22
+patch=1,EE,E0274946,extended,00213E24
+patch=1,EE,E026454E,extended,00213E26
+patch=1,EE,E0255220,extended,00213E28
+patch=1,EE,E0245345,extended,00213E2A
+patch=1,EE,E0235620,extended,00213E2C
+patch=1,EE,E022494F,extended,00213E2E
+patch=1,EE,E0214543,extended,00213E30
+patch=1,EE,E0200000,extended,00213E32
+patch=1,EE,E01F0000,extended,00213E34
+patch=1,EE,E01E0000,extended,00213E36
+patch=1,EE,E01D4946,extended,00213E38
+patch=1,EE,E01C494E,extended,00213E3A
+patch=1,EE,E01B4853,extended,00213E3C
+patch=1,EE,E01A4920,extended,00213E3E
+patch=1,EE,E019494E,extended,00213E40
+patch=1,EE,E0182054,extended,00213E42
+patch=1,EE,E0174E53,extended,00213E44
+patch=1,EE,E0162044,extended,00213E46
+patch=1,EE,E0155953,extended,00213E48
+patch=1,EE,E0140053,extended,00213E4A
+patch=1,EE,E0130000,extended,00213E4C
+patch=1,EE,E0120000,extended,00213E4E
+// Resident helper
+patch=1,EE,20213E08,extended,3A810B20
+// Resident helper
+patch=1,EE,20213E0C,extended,1420000E
+// Resident helper
+patch=1,EE,20213E10,extended,8E010054
+// Resident helper
+patch=1,EE,20213E14,extended,38210910
+// Resident helper
+patch=1,EE,20213E18,extended,1420000B
+// Resident helper
+patch=1,EE,20213E1C,extended,3C01001C
+// Resident helper
+patch=1,EE,20213E20,extended,9021E2E9
+// Resident helper
+patch=1,EE,20213E24,extended,2C210002
+// Resident helper
+patch=1,EE,20213E28,extended,10200007
+// Resident helper
+patch=1,EE,20213E2C,extended,24010032
+// Resident helper
+patch=1,EE,20213E30,extended,A20109C8
+// Resident helper
+patch=1,EE,20213E34,extended,A20109E4
+// Resident helper
+patch=1,EE,20213E38,extended,A2010A00
+// Resident helper
+patch=1,EE,20213E3C,extended,A2010A1C
+// Resident helper
+patch=1,EE,20213E40,extended,A2010A38
+// Resident helper
+patch=1,EE,20213E44,extended,00000000
+// Resident helper
+patch=1,EE,20213E48,extended,080BA204
+// Resident helper
+patch=1,EE,20213E4C,extended,00000000
+patch=1,EE,E02A0B20,extended,00213E08
+patch=1,EE,E0293A81,extended,00213E0A
+patch=1,EE,E028000E,extended,00213E0C
+patch=1,EE,E0271420,extended,00213E0E
+patch=1,EE,E0260054,extended,00213E10
+patch=1,EE,E0258E01,extended,00213E12
+patch=1,EE,E0240910,extended,00213E14
+patch=1,EE,E0233821,extended,00213E16
+patch=1,EE,E022000B,extended,00213E18
+patch=1,EE,E0211420,extended,00213E1A
+patch=1,EE,E020001C,extended,00213E1C
+patch=1,EE,E01F3C01,extended,00213E1E
+patch=1,EE,E01EE2E9,extended,00213E20
+patch=1,EE,E01D9021,extended,00213E22
+patch=1,EE,E01C0002,extended,00213E24
+patch=1,EE,E01B2C21,extended,00213E26
+patch=1,EE,E01A0007,extended,00213E28
+patch=1,EE,E0191020,extended,00213E2A
+patch=1,EE,E0180032,extended,00213E2C
+patch=1,EE,E0172401,extended,00213E2E
+patch=1,EE,E01609C8,extended,00213E30
+patch=1,EE,E015A201,extended,00213E32
+patch=1,EE,E01409E4,extended,00213E34
+patch=1,EE,E013A201,extended,00213E36
+patch=1,EE,E0120A00,extended,00213E38
+patch=1,EE,E011A201,extended,00213E3A
+patch=1,EE,E0100A1C,extended,00213E3C
+patch=1,EE,E00FA201,extended,00213E3E
+patch=1,EE,E00E0A38,extended,00213E40
+patch=1,EE,E00DA201,extended,00213E42
+patch=1,EE,E00C0000,extended,00213E44
+patch=1,EE,E00B0000,extended,00213E46
+patch=1,EE,E00AA204,extended,00213E48
+patch=1,EE,E009080B,extended,00213E4A
+patch=1,EE,E0080000,extended,00213E4C
+patch=1,EE,E0070000,extended,00213E4E
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0062400,extended,002AEA84
+patch=1,EE,E0050004,extended,002AEA86
+patch=1,EE,E0042B6C,extended,002E90D4
+patch=1,EE,E0038CA2,extended,002E90D6
+patch=1,EE,E00200A4,extended,002E857C
+patch=1,EE,E0011000,extended,002E857E
+// Barbatos III: reduce guaranteed response weights on Easy and Normal
+patch=1,EE,202E857C,extended,08084F82
+
+[ToD2 - PSP - Timed events]
+description=Shorter blacksmith, seed and Hope Town waits. Keep the play clock.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0980008,extended,0014DB80
+patch=1,EE,E09703E0,extended,0014DB82
+patch=1,EE,E0960000,extended,0014DB84
+patch=1,EE,E0950000,extended,0014DB86
+patch=1,EE,E09436E0,extended,00102748
+patch=1,EE,E0930C05,extended,0010274A
+patch=1,EE,E0925453,extended,00210108
+patch=1,EE,E091504F,extended,0021010A
+patch=1,EE,E0904D20,extended,0021010C
+patch=1,EE,E08F4143,extended,0021010E
+patch=1,EE,E08E4452,extended,00210110
+patch=1,EE,E08D5320,extended,00210112
+patch=1,EE,E08C4E45,extended,00210114
+patch=1,EE,E08B4553,extended,00210116
+patch=1,EE,E08A0000,extended,00210118
+patch=1,EE,E0890000,extended,0021011A
+patch=1,EE,E0880000,extended,0021011C
+patch=1,EE,E0870000,extended,0021011E
+patch=1,EE,E0865453,extended,00210120
+patch=1,EE,E085504F,extended,00210122
+patch=1,EE,E0844D20,extended,00210124
+patch=1,EE,E0834143,extended,00210126
+patch=1,EE,E0824452,extended,00210128
+patch=1,EE,E0814120,extended,0021012A
+patch=1,EE,E0804343,extended,0021012C
+patch=1,EE,E07F5345,extended,0021012E
+patch=1,EE,E07E0053,extended,00210130
+patch=1,EE,E07D0000,extended,00210132
+patch=1,EE,E07C0000,extended,00210134
+patch=1,EE,E07B0000,extended,00210136
+patch=1,EE,E07A0000,extended,00210138
+patch=1,EE,E0790000,extended,0021013A
+patch=1,EE,E0780000,extended,0021013C
+patch=1,EE,E0770000,extended,0021013E
+patch=1,EE,E0765441,extended,0020FED0
+patch=1,EE,E0750041,extended,0020FED2
+patch=1,EE,E0740000,extended,0020FED4
+patch=1,EE,E0730000,extended,0020FED6
+patch=1,EE,E0724E49,extended,0020FED8
+patch=1,EE,E0715449,extended,0020FEDA
+patch=1,EE,E0704220,extended,0020FEDC
+patch=1,EE,E06F5441,extended,0020FEDE
+patch=1,EE,E06E4C54,extended,0020FEE0
+patch=1,EE,E06D2045,extended,0020FEE2
+patch=1,EE,E06C4843,extended,0020FEE4
+patch=1,EE,E06B0052,extended,0020FEE6
+patch=1,EE,E06A4E49,extended,0020FEE8
+patch=1,EE,E0695449,extended,0020FEEA
+patch=1,EE,E0685320,extended,0020FEEC
+patch=1,EE,E067554F,extended,0020FEEE
+patch=1,EE,E066444E,extended,0020FEF0
+patch=1,EE,E0654320,extended,0020FEF2
+patch=1,EE,E0644C41,extended,0020FEF4
+patch=1,EE,E063004C,extended,0020FEF6
+patch=1,EE,E0622D2D,extended,00210788
+patch=1,EE,E0612D2D,extended,0021078A
+patch=1,EE,E0602D2D,extended,0021078C
+patch=1,EE,E05F2D2D,extended,0021078E
+patch=1,EE,E05E2D2D,extended,00210790
+patch=1,EE,E05D2D2D,extended,00210792
+patch=1,EE,E05C2D2D,extended,00210794
+patch=1,EE,E05B2D2D,extended,00210796
+patch=1,EE,E05A2D2D,extended,00210798
+patch=1,EE,E0592D2D,extended,0021079A
+patch=1,EE,E0582D2D,extended,0021079C
+patch=1,EE,E0572D2D,extended,0021079E
+patch=1,EE,E0562D2D,extended,002107A0
+patch=1,EE,E0550000,extended,002107A2
+patch=1,EE,E0540000,extended,002107A4
+patch=1,EE,E0530000,extended,002107A6
+patch=1,EE,E0524353,extended,002107A8
+patch=1,EE,E0514E45,extended,002107AA
+patch=1,EE,E0505241,extended,002107AC
+patch=1,EE,E04F4F49,extended,002107AE
+patch=1,EE,E04E4920,extended,002107B0
+patch=1,EE,E04D544E,extended,002107B2
+patch=1,EE,E04C5245,extended,002107B4
+patch=1,EE,E04B4C20,extended,002107B6
+patch=1,EE,E04A5645,extended,002107B8
+patch=1,EE,E0494C45,extended,002107BA
+patch=1,EE,E0484520,extended,002107BC
+patch=1,EE,E0475252,extended,002107BE
+patch=1,EE,E046524F,extended,002107C0
+patch=1,EE,E0450000,extended,002107C2
+patch=1,EE,E0440000,extended,002107C4
+patch=1,EE,E0430000,extended,002107C6
+patch=1,EE,E0420000,extended,002107C8
+patch=1,EE,E0410000,extended,002107CA
+patch=1,EE,E0405453,extended,00213E50
+patch=1,EE,E03F5241,extended,00213E52
+patch=1,EE,E03E2054,extended,00213E54
+patch=1,EE,E03D4946,extended,00213E56
+patch=1,EE,E03C414E,extended,00213E58
+patch=1,EE,E03B204C,extended,00213E5A
+patch=1,EE,E03A4F53,extended,00213E5C
+patch=1,EE,E0394E55,extended,00213E5E
+patch=1,EE,E0382044,extended,00213E60
+patch=1,EE,E0375953,extended,00213E62
+patch=1,EE,E0360053,extended,00213E64
+patch=1,EE,E0350000,extended,00213E66
+patch=1,EE,E0340000,extended,00213E68
+patch=1,EE,E0330000,extended,00213E6A
+patch=1,EE,E0329AC4,extended,0011E23C
+patch=1,EE,E0310C04,extended,0011E23E
+// Side event timing
+patch=1,EE,20210108,extended,1220000B
+// Side event timing
+patch=1,EE,2021010C,extended,240920D7
+// Side event timing
+patch=1,EE,20210110,extended,8E280008
+// Side event timing
+patch=1,EE,20210114,extended,1109FF6E
+// Side event timing
+patch=1,EE,20210118,extended,24094C2B
+// Side event timing
+patch=1,EE,2021011C,extended,1109019A
+// Side event timing
+patch=1,EE,20210120,extended,2409215A
+// Side event timing
+patch=1,EE,20210124,extended,15090004
+// Side event timing
+patch=1,EE,20210128,extended,24092328
+// Side event timing
+patch=1,EE,2021012C,extended,A2290FA7
+// Side event timing
+patch=1,EE,20210130,extended,00094A02
+// Side event timing
+patch=1,EE,20210134,extended,A2290FA8
+// Side event timing
+patch=1,EE,20210138,extended,08049AC4
+// Side event timing
+patch=1,EE,2021013C,extended,00000000
+// Side event timing
+patch=1,EE,2020FED0,extended,24090091
+// Side event timing
+patch=1,EE,2020FED4,extended,A22913F5
+// Side event timing
+patch=1,EE,2020FED8,extended,240900F4
+// Side event timing
+patch=1,EE,2020FEDC,extended,A22913F6
+// Side event timing
+patch=1,EE,2020FEE0,extended,24090090
+// Side event timing
+patch=1,EE,2020FEE4,extended,A229186D
+// Side event timing
+patch=1,EE,2020FEE8,extended,24090080
+// Side event timing
+patch=1,EE,2020FEEC,extended,A229186E
+// Side event timing
+patch=1,EE,2020FEF0,extended,08049AC4
+// Side event timing
+patch=1,EE,2020FEF4,extended,00000000
+// Side event timing
+patch=1,EE,20210788,extended,2409003D
+// Side event timing
+patch=1,EE,2021078C,extended,A229151A
+// Side event timing
+patch=1,EE,20210790,extended,A2291875
+// Side event timing
+patch=1,EE,20210794,extended,2409003E
+// Side event timing
+patch=1,EE,20210798,extended,A2291533
+// Side event timing
+patch=1,EE,2021079C,extended,A2291721
+// Side event timing
+patch=1,EE,202107A0,extended,A22918A4
+// Side event timing
+patch=1,EE,202107A4,extended,2409007C
+// Side event timing
+patch=1,EE,202107A8,extended,A229153C
+// Side event timing
+patch=1,EE,202107AC,extended,A229172A
+// Side event timing
+patch=1,EE,202107B0,extended,A22918AD
+// Side event timing
+patch=1,EE,202107B4,extended,2409007D
+// Side event timing
+patch=1,EE,202107B8,extended,A2291555
+// Side event timing
+patch=1,EE,202107BC,extended,A2291751
+// Side event timing
+patch=1,EE,202107C0,extended,A22918DC
+// Side event timing
+patch=1,EE,202107C4,extended,08084F94
+// Side event timing
+patch=1,EE,202107C8,extended,240900A1
+// Side event timing
+patch=1,EE,20213E50,extended,A229155C
+// Side event timing
+patch=1,EE,20213E54,extended,A2291575
+// Side event timing
+patch=1,EE,20213E58,extended,A2291758
+// Side event timing
+patch=1,EE,20213E5C,extended,A229177F
+// Side event timing
+patch=1,EE,20213E60,extended,A22918E3
+// Side event timing
+patch=1,EE,20213E64,extended,08049AC4
+// Side event timing
+patch=1,EE,20213E68,extended,A2291912
+// Apply shorter local wait intervals
+patch=1,EE,2011E23C,extended,0C084042
+
 [ToD2 - PSP - Grade Shop]
 description=PSP prices for the matching PS2 rows. Choose one Grade Shop.
 // Require the matching overlay and all original values before writing.
@@ -1982,3 +2794,39 @@ patch=1,EE,E0020010,extended,002D15D0
 patch=1,EE,E0012402,extended,002D15D2
 // Cancelled cast recovery 16 -> 8 frames
 patch=1,EE,202D15D0,extended,24020008
+
+[ToD2 - Airship]
+description=Raise flight speed and ease landing altitude and clearance limits.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E018182D,extended,002AEA84
+patch=1,EE,E0170100,extended,002AEA86
+patch=1,EE,E016AC80,extended,002D2C70
+patch=1,EE,E01524A5,extended,002D2C72
+patch=1,EE,E014437F,extended,002D139C
+patch=1,EE,E0133C01,extended,002D139E
+patch=1,EE,E0124020,extended,002D17E4
+patch=1,EE,E0113C01,extended,002D17E6
+patch=1,EE,E0104060,extended,002D1840
+patch=1,EE,E00F3C01,extended,002D1842
+patch=1,EE,E00E4160,extended,002D19C0
+patch=1,EE,E00D3C01,extended,002D19C2
+patch=1,EE,E00C4020,extended,002D1B74
+patch=1,EE,E00B3C01,extended,002D1B76
+patch=1,EE,E00A4060,extended,002D1BD0
+patch=1,EE,E0093C01,extended,002D1BD2
+patch=1,EE,E0084160,extended,002D1D5C
+patch=1,EE,E0073C01,extended,002D1D5E
+// Flight throttle divisor 255 -> 204
+patch=1,EE,202D139C,extended,3C01434C
+// Landing inner radius 2.5 -> 2
+patch=1,EE,202D17E4,extended,3C014000
+// Landing outer radius 3.5 -> 3
+patch=1,EE,202D1840,extended,3C014040
+// Allow descent from 20 height units instead of 14
+patch=1,EE,202D19C0,extended,3C0141A0
+// Recheck inner radius
+patch=1,EE,202D1B74,extended,3C014000
+// Recheck outer radius
+patch=1,EE,202D1BD0,extended,3C014040
+// Recheck altitude
+patch=1,EE,202D1D5C,extended,3C0141A0

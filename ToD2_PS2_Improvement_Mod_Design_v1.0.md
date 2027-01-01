@@ -4,7 +4,7 @@
 - **Target Executable:** `SLPS_251.72` (Original JP PS2 release; broadest cheat/memory documentation and fan-translation compatibility).
 - **Delivery strategy:** Use PCSX2 `.pnach` patches for prototyping and playtesting. Once the mod is complete, package the tested disc changes as a `.xdelta` patch with [jmacd/xdelta v3.3.0](https://github.com/jmacd/xdelta/releases/tag/v3.3.0). Keep the `.pnach` pack available for PCSX2.
 - **Final release check:** Use `xdelta3` version `3.3.0` for both encoding and verification. Create the delta from the clean source ISO and a separate, tested modified image. Apply the delta to the clean source, compare the reconstructed image byte for byte with the tested image, and boot-test it. Publish the delta and source revision requirements only. Verify each supported translation or revision separately.
-- **Translation Compatibility:** Keep changes to code and numeric tables. The original disc loads a type-3 compressed copy of the battle overlay. The builder re-encodes that stream within its original extent and updates the raw copy. Archive offsets, scripts and text assets stay in place. An English-patched image requires separate verification.
+- **Translation Compatibility:** Keep changes to code and numeric tables. The disc loads type-3 compressed battle and world overlays. The builder re-encodes each changed stream within its original extent and updates the raw copy. Field scripts stay in place on disc. The restaurant and side-event options adjust selected `SCED` operands in memory, using the original Japanese layout. An English-patched image requires separate verification.
 - **Current builds:** [Balanced, PSP QoL and Balanced-Plus](README.md) passed offline tests and full xdelta3 3.3.0 round trips. The disc builds are playtest candidates until boot and gameplay are checked. [Player feedback and PSP options](Player_Feedback.md) records the extra changes, test evidence and remaining limitations.
 
 ## 2. v1.0 Feature Roadmap
@@ -43,7 +43,7 @@ Implemented below means a tested PCSX2 prototype. In-game balance and compatibil
 - [ ] *(Optional)* Quick Save / Save Anywhere in camp menu (with event-room lock protection to prevent softlocks)
 
 ### Tier 4 — Capstone / v1.5 Candidates
-- [ ] On-screen skit indicator (only if targeting clean JP ISOs; note that active EN patches already work on this)
+- [ ] On-screen skit indicator. Balanced and Balanced-Plus currently give an audible cue for new candidates.
 - [ ] HUD-safe 16:9 widescreen (unstretched 2D sprites, portraits, and battle UI)
 
 ### Cut Line — Deferred to v2.0+
@@ -142,4 +142,4 @@ Target CRC `A86BA5E4`. Addresses below are EE virtual addresses. The original EL
 | Rebirth Doll | `0x2E7E28`–`0x2E7E70` | Remove spare if present, unequip to bag | Clear equipped item and call `0x154658` | Six actors, full and empty bag, second KO branch |
 | Quick spell cancel | `0x2D15D0` | 16 recovery frames | 8 recovery frames | Optional PNACH only |
 
-Resident helpers use startup and shutdown log space from `0x20FCA0` to `0x21000F`. The retail logger at `0x14DB80` returns immediately. Formatted startup strings are excluded. The builder checks the original ELF CRC; PNACH verifies each installed helper before redirecting an overlay call. See [tools/qol.h](tools/qol.h) for exact locations and instructions.
+Resident helpers use selected diagnostic strings near `0x20FCA0`, `0x210108`, `0x210788` and `0x213D68`. The retail logger at `0x14DB80` returns immediately. The skit cue redirects five sound-initialization diagnostic formats to an empty string before using their storage. The builder checks the original ELF CRC; PNACH verifies each installed helper before redirecting an overlay call. See [tools/qol.h](tools/qol.h) for exact locations and [player feedback](Player_Feedback.md) for the Final Prayer, airship, skit, restaurant, side-event and Barbatos checks.

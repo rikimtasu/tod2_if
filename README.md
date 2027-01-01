@@ -6,9 +6,9 @@
 
 | Download | What it changes |
 | --- | --- |
-| [Balanced](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced.xdelta) | The 24 core groups: combat, movement, Grade, equipment, title growth, practice credit, dialogue and encounters. |
-| [PSP QoL](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-PSP-QoL.xdelta) | Eight changes for players who want the original PS2 combat tuning: title growth repair, healing credit, PSP shop prices, lighter Grade losses in two paths, Judas's hidden finisher, reusable suspend saves and Fortuna's HP adjustment. |
-| [Balanced-Plus](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced-Plus.xdelta) | Balanced plus the PSP options for Judas, non-victory Grade, suspend saves and final boss HP. Uses Balanced shop prices and victory Grade. |
+| [Balanced](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced.xdelta) | 27 groups covering combat, Final Prayer accuracy, movement, Grade, equipment, title growth, practice credit, dialogue, encounters, airship handling and skit notifications. |
+| [PSP QoL](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-PSP-QoL.xdelta) | 11 groups: title growth, healing credit, PSP shop prices, lighter Grade losses in two paths, Judas's hidden finisher, reusable suspend saves, Fortuna's HP, easier restaurants, shorter event waits and fewer Barbatos III counters. Keeps the original movement and damage formulas. |
+| [Balanced-Plus](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced-Plus.xdelta) | All 27 Balanced groups plus the seven PSP options for Judas, non-victory Grade, suspend saves, final boss HP, restaurants, timed events and Barbatos III. Uses Balanced shop prices and victory Grade. |
 
 All three apply directly to the **same original PS2 ISO**. Do not stack the deltas. PSP QoL brings selected handheld features to PS2. It does not modify a PSP ISO. [Player reports and implementation notes](Player_Feedback.md) explain the changes and remaining limitations.
 
@@ -17,6 +17,8 @@ All three apply directly to the **same original PS2 ISO**. Do not stack the delt
 **Optional developer menu:** [Field Debug PNACH](developer/SLPS-25172_A86BA5E4-FieldDebug.pnach) enables the original map selector and an experimental party character viewer. Read the [controls and save precautions](PS2_Field_Debug.md) before use. The regular patch works independently.
 
 **Save editor:** `build.cmd editor` builds the [Windows save editor](Save_Editor.md) for extracted version 9 slots. Edit Grade, formations, levels, stats, titles, techniques, enchants, supplies, equipment and difficulty. The full build reads your disc once to generate local stat tables. The resulting editor runs offline and exports to new files only.
+
+**SCFOM script editing credit:** Thanks to [Sora3100](https://github.com/Sora3100) for [scfom_tool](https://github.com/Sora3100/scfom_tool), the decompiler and compiler for Tales of Destiny 2's `SFM_` scripts on PS2 and PSP. See the [script-editing notes](Player_Feedback.md#scfom-script-editing).
 
 ## Apply the standalone disc patch
 
@@ -31,16 +33,18 @@ certutil -hashfile "TOD2-Balanced.iso" SHA256
 | File | SHA-256 |
 | --- | --- |
 | Original ISO, PCSX2 CRC `A86BA5E4` | `29dbb4b8f869f3e0bf6a4a87d265b2ae141dedbd6ccd8c953417fa6bbce6075c` |
-| [Balanced patch](patches/TOD2-SLPS-25172-Balanced.xdelta), 17,417 bytes | `6562c602e08753a4b9c93afd9ae6dd9d535ae0e5b06814c1c4b180f64824973a` |
-| Balanced ISO, PCSX2 CRC `C69A6EEB` | `469c7b5d6a51ca9f41de89a9710fb57fffbadb5ba5dfeb42925cc16b2fe469de` |
-| [PSP QoL patch](patches/TOD2-SLPS-25172-PSP-QoL.xdelta), 12,044 bytes | `7ec82f2cb3dafe63ee931d4e57d297640db3ae340e34bcdecd977bf0addafa79` |
-| PSP QoL ISO, PCSX2 CRC `A3CBF886` | `7dbf9918825e76a0821dc507c7bf04a78426531a63d155fcbbb84527958d947c` |
-| [Balanced-Plus patch](patches/TOD2-SLPS-25172-Balanced-Plus.xdelta), 17,640 bytes | `e7ae81e4581e50d08cde97daaff89f533f1ee8e51cb4b3219ec2014e06b0ab00` |
-| Balanced-Plus ISO, PCSX2 CRC `B880C187` | `0491dde4912b5ab678d0ef6796e5708c8b0ec99cdcd685471c1dafdc02f029eb` |
+| [Balanced patch](patches/TOD2-SLPS-25172-Balanced.xdelta), 17,902 bytes | `83901a269630a4a39d8e7975643580cf5a74daf475666f2851070557f5653513` |
+| Balanced ISO, PCSX2 CRC `18A5D4EA` | `f807daef0815ea6a75d489a51ebcefbc014f6d4b518235a20532d9bd89a57800` |
+| [PSP QoL patch](patches/TOD2-SLPS-25172-PSP-QoL.xdelta), 12,478 bytes | `fae5816019630bfb7aeb20aa092a1a06fbbb5434f8e7b1c4714a78218c72d363` |
+| PSP QoL ISO, PCSX2 CRC `AE526C9D` | `f124fb7abb4d0371dc07b34a556be73b9329d783a56fe2658b092d3e929ec06e` |
+| [Balanced-Plus patch](patches/TOD2-SLPS-25172-Balanced-Plus.xdelta), 18,448 bytes | `53c904ca9381524c0742bba4d92fe193aad4deb52e718ff1b42d716d449bd691` |
+| Balanced-Plus ISO, PCSX2 CRC `6B26EF9D` | `3d29968b11a99e0a6358af238eac9c4af4d6bcb20f73fbf7c01ad59b436634aa` |
 
 For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in the example filenames. Boot the resulting ISO with gameplay cheats disabled. **Zone - Off**, **Quick spell cancel** and Field Debug stay separate. Back up your memory card and load through the game menu after a cold boot. Save states can restore code from another build. Test suspend loading on a duplicate card.
 
 **Balanced and Balanced-Plus controls:** Hold **L1** on the victory results screen to see total Grade. Release it for the battle award. Press **L1 + R1 + L3** together with no other buttons to cycle random encounters **normal → half → off → normal**. The setting has no on-screen indicator and resets at boot. Hold **R2** for faster dialogue and timed message waits. Release it before a choice. Story events, movie playback and scripted battles still use the game's rules.
+
+**Skit cue:** Listen for a short menu sound when the first available skit changes. Press **Select** to open chat as usual. The cue does not start a skit or add an on-screen icon.
 
 ## Select individual groups on the original ISO
 
@@ -72,6 +76,9 @@ For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in 
 | Grade balance | Hold L1 on victory results to display total Grade. |
 | Immediate equipment | Make the equipped effects and Rebirth Doll eligible when the menu closes. Keep the battle's equipment-change marker. |
 | Loni finisher | Require the deck brush for the random comedy version. The Kyle and New Game+ checks still apply. |
+| Final Prayer | Give Loni's active Final Prayer the normal mystic-arte accuracy marker. The initiating Senkou Bappa still uses its own accuracy. |
+| Skit chime | Check for an available skit every 64 eligible field frames. A new candidate triggers a sound. |
+| Airship | Increase full throttle by 25%, allow descent from 20 height units and reduce the landing footprint. Terrain and obstacle checks remain active. |
 | Refining | Preserve rank when synthesis fills a missing secondary effect candidate. Existing recipe and duplicate-effect rules still apply. |
 | Rebirth Doll | Consume the equipped doll directly and request a stat refresh. Avoid adding a spare to the bag or depending on free bag space. |
 | Zone tactics | Use the front-side result for the enemy AI test of whether the target is to the right. The effect on actual guard frequency needs playtesting. |
@@ -80,6 +87,9 @@ For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in 
 | PSP - Non-victory Grade | Halve non-victory losses. |
 | PSP - Keep suspend save | Skip automatic slot removal after a valid resume load. The normal save editor still accepts regular and clear saves only. |
 | PSP - Fortuna | 150,000 base HP before difficulty scaling. |
+| PSP - Restaurants | Carry up to three dishes with Reala or Harold, ease the final serving round and allow more time for sushi with up to four input symbols. |
+| PSP - Timed events | Shorter blacksmith, seed growth and Hope Town waits. Preserves save timestamps and the final garden deadline. |
+| PSP - Barbatos III | Easy and Normal: reduce five special reaction weights from 100 to 50. Keeps TP requirements and higher difficulty behavior. |
 | PSP - Grade Shop | Use the PSP cost for each matching PS2 option, including 3,000 each for artes and spells and 2,000 for enchants. |
 | PSP - Victory Grade | Halve negative victory Grade on every playthrough; preserve positive awards. |
 
@@ -129,8 +139,8 @@ After compilation, `tod2.exe [ISO-or-directory] [output-directory]`, `tod2.exe f
 ## What has been checked
 
 - The decompressed battle scene matches the raw copy in `FILE.FPB` byte for byte. Each patch group checks its overlay and all original values before writing. Tests model PCSX2's extended conditions and writes, including conflicting edits and 20 other overlays.
-- The image writer copies the original ISO and applies the preset to the ELF, Grade Shop and both battle copies. [The type-3 encoder](tools/pack.c) reuses intact token groups and accounts for references to edited bytes. Balanced uses 210,002 compressed bytes, PSP QoL 210,328 and Balanced-Plus 210,007 of the original 210,331. All 341,644 decompressed bytes match the intended overlay. The archive directory, scene offsets, field and world data stay intact. The writer compares the full output with the clean image plus the selected edits.
-- xdelta3 3.3.0 encoded and reconstructed all three full images. `fc.exe /b` reported no differences in each comparison. Tests matched all three disc presets to their PNACH selections.
+- The image writer copies the original ISO and applies the preset to the ELF, Grade Shop and both copies of the battle and world code. [The type-3 encoder](tools/pack.c) reuses intact token groups and accounts for references to edited bytes. The battle stream uses 210,002 bytes for Balanced, 210,324 for PSP QoL and 210,020 for Balanced-Plus of the original 210,331. The two airship presets use 102,332 of the original 102,349 world bytes. The encoder checks the decoded overlays byte for byte. The archive directory, scene offsets and field script files stay intact. The writer compares the full output with the clean image plus the selected edits.
+- xdelta3 3.3.0 encoded and reconstructed all three full images. `tools\image.exe compare` checked all 3,234,004,992 bytes per pair, with zero differences. Tests matched all three disc presets to their PNACH selections.
 - [tools/test.c](tools/test.c) runs selected original and patched MIPS paths with a small [test interpreter](tools/ee_test.h). It checks shop purchases/refunds, Grade math, the battle counter, resource gains and limits, critical hits, kills, and Gald totals.
 - The project owner confirmed map wrapping and the character viewer in PCSX2 with the optional Field Debug patch. The viewer displays models; it cannot edit the battle party.
 - **In-game checks still needed:** boot, load a copied save, enter two battles separated by a menu, and compare movement, guard behavior, physical damage and spell damage. Test the encounter chord on foot and on the world map. Check R2 during dialogue, timed pages and choices. Try a Rebirth Doll with zero and several spares, compare synthesis previews and results, and save/reload the copy. Test Grade checkout on a copied clear save. Translation compatibility remains unverified.

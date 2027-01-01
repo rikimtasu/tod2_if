@@ -12,6 +12,12 @@ The [Game Catalog article on Tales of Destiny 2](https://w.atwiki.jp/gcmatome/pa
 | Equipment effects take seconds to activate | The 180-frame swap timer starts at 1, the game's active state. This includes the Rebirth Doll check. The separate single-use fix consumes the equipped doll without touching spares. | Balanced, Balanced-Plus |
 | Total Grade is hidden during a playthrough | Hold **L1** on victory results. The renderer substitutes the full balance for the animated award and restores the award when released. The editor also shows total and spendable Grade. | Balanced, Balanced-Plus |
 | Loni's strong finisher randomly becomes a joke attack | With a normal weapon the finisher stays reliable. The deck brush retains the 50% chance when Kyle and the prior-clear conditions are met. | Balanced, Balanced-Plus |
+| Final Prayer misses more often than other mystic artes | Use the retail mystic-arte accuracy marker during Loni's finisher from [Senkou Bappa](https://www.pluto-dm.com/tod2/skl03.html). The initiating attack keeps its normal accuracy. | Balanced, Balanced-Plus |
+| Players have to guess when chat is available | A short sound plays when the first eligible skit changes to a nonzero ID. Press **Select** as usual. Special skit exceptions outside the normal candidate list can still be silent. | Balanced, Balanced-Plus |
+| The airship is slow and hard to land | Full throttle rises by 25%. The landing altitude tolerance rises from 14 to 20, and the two sample radii shrink from 2.5/3.5 to 2/3. Invalid terrain and nearby obstacles can still prevent landing. | Balanced, Balanced-Plus |
+| Serving and sushi get very difficult, especially for Harold | Reala and Harold can carry three dishes. The last serving round has two fewer customers. The later patience calculations use a 50-second base. Sushi reduces the character-dependent time penalty from 60 to 45 per unit and caps the input set at four. | PSP QoL, Balanced-Plus |
+| Some side events involve long waits | Faster smith development and commissions, earlier growth stages in Liene's garden and a shorter Hope Town waiting check. The overall clock and final garden deadline are unchanged. | PSP QoL, Balanced-Plus |
+| Barbatos can counter almost every eligible action | In the third fight on Easy and Normal, five casting and technique reactions use 50% weight. The other rolls use the game's existing fallback. Higher difficulties retain their original weights. | PSP QoL, Balanced-Plus |
 | Judas's hidden finisher requires several playthroughs | After one clear and the required story event, use the usual Circle hold during the preceding finisher. The standard roll changes from 1/5 to 1/2. | PSP QoL, Balanced-Plus |
 | Loading a suspend save consumes it | After a valid resume CRC, go straight to the normal success state. Invalid data still fails validation. Keep a separate card backup and test a second load before relying on this. | PSP QoL, Balanced-Plus |
 | The final boss has a long HP bar | Fortuna's base HP changes from 200,000 to 150,000 before normal difficulty adjustment. | PSP QoL, Balanced-Plus |
@@ -34,10 +40,25 @@ The [Game Catalog article on Tales of Destiny 2](https://w.atwiki.jp/gcmatome/pa
 | `0x2E4604`, `0x2C8D9C`, `0x2C5F70` | Compare a fresh swap with the delayed state for both effect lookup and revival. |
 | `0x2EA160` | Verify sign, whole and fractional arguments at the retail Grade formatter and check the unmodified award and balance. Screen placement still needs a visual check. |
 | `0x2CED34`, `0x2CED98` | Test weapon and party conditions, all 100 clear counts, either side of the story milestone, and ten possible roll inputs. |
+| `0x2C4F6C`, `0x2CF5AC`, `0x2D3E50` | Resolve battle ID `0x86` to Loni's technique 22. Test 768 combinations of actor, owner, active effect, record and ordinary hit marker. The check preserves the rest of the hit resolver. |
+| `0x11C290`, `0x1296FC` | Check the input and lock gates and a sequence of candidate lists. Verify the sound arguments, suppression of repeated IDs and the ordinary Select path to the game's random selector. The preview uses the first eligible candidate. Actual sound playback requires a playtest. |
+| World `0x2D139C`, `0x2D17E4`–`0x2D1D5C` | All 256 throttle values, both height checks and radius pairs, plus a terrain rejection. World scene 2 is identical to its raw copy at `FILE.FPB` member `0x2324` before patching. |
+| `0x11E23C` and `0x11E244` | Load and reload all 461 field scripts, checking every byte. Only `0x18DC` (serving), `0x1964` (sushi), `0x18D1` (blacksmith), `0x1903` (garden) and `0x1961` (Hope Town) change. Scripts are adjusted in memory during map setup. |
+| `0x2E857C`, `0x2DB1A0` | Compare three retail Barbatos templates. Run the original response selection with 100 rolls × five rows × six difficulties × two TP conditions. Ensure the first two fights, higher difficulties and insufficient-TP fallback stay intact. |
 | `0x13F9D8` | Run the game's CRC over a 261,512-byte `ToD2resm` payload. Compare original removal request, patched success and a corrupted copy in memory. Explicit deletion remains separate. |
 | `0x2E8574` | Decode four retail enemy records. Change only Fortuna's copied template, including a control with the same original HP. |
 | PSP `BOOT.BIN` table at `0x26D2F8` | Match 24 of 29 options by label, price and exclusion flag. Two labels use different encodings for HP and digits. Keep the original PS2 option order. |
 
+## SCFOM script editing
+
+Credit to **Sora3100** for [scfom_tool](https://github.com/Sora3100/scfom_tool), which supports SCFOM 1.02 (`SFM_`) on both PS2 and PSP. Its [documentation](https://github.com/Sora3100/scfom_tool/blob/master/README.md) is the reference for examining event scripts and checking edits against a byte-identical round trip. The upstream tool is distributed separately under GPL-3.0.
+
+With [version 1.0.0](https://github.com/Sora3100/scfom_tool/releases/tag/1.0.0), all 89 standalone PS2 quiz scripts decompiled, recompiled and matched their original bytes. The investigation also used the tool's Destiny 2 character table to identify map text. The serving and sushi minigames use a separate field format, `SCED`. Their changes are in [tools/qol.h](tools/qol.h). No extracted game scripts, character tables or upstream binaries are included in the repository.
+
+## What still needs a playtest
+
+Use a duplicate card. Check that the cue can be heard without interrupting movement, that Select opens the skit, and that no sound repeats while the same candidate remains. Compare an ordinary Senkou Bappa with its Final Prayer extension. Try landing near a clear patch of ground, a town, an obstacle and open water. In the restaurants, check Harold's carry limit, final round, score and title award. At the blacksmith and garden, compare progress from the same unmodified save. Test Barbatos III at Normal and Hard.
+
 ## Scope
 
-The patches preserve the PS2 save layout and its 512-entry equipment bag. Expanding that table to 999 would overlap other save fields. They leave story content, missable events, airship handling, minigames, skit notifications, timed side events, Loni's Final Prayer accuracy and the third Barbatos counter logic unchanged. The PSP-exclusive shop options, extra battles, costumes, artwork and cinematics are outside this patch. No English-patched disc or live gameplay has been tested.
+The patches preserve the PS2 save layout and its 512-entry equipment bag. Expanding that table to 999 would overlap other save fields. They leave story content and missable event conditions intact. The restaurant, side-event and counter values are tuning choices based on the review; the exact PSP values for those systems have not been verified. Skit alerts use sound only. PSP-exclusive shop options, extra battles, costumes, artwork and cinematics are outside this patch. No English-patched disc or live gameplay has been tested.

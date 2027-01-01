@@ -105,9 +105,11 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
                 float x = fp[d].f, y = fp[t].f;
                 switch (fn) {
                 case 0: fp[shift].f = x + y; break;
+                case 1: fp[shift].f = x - y; break;
                 case 2: fp[shift].f = x * y; break;
                 case 3: fp[shift].f = x / y; break;
                 case 6: fp[shift].f = x; break;
+                case 7: fp[shift].f = -x; break;
                 case 36: fp[shift].i = (int32_t)x; break;
                 case 50: cond = x == y; break;
                 case 52: cond = x < y; break;
