@@ -1,0 +1,341 @@
+gametitle=Tales of Destiny 2 (Japan, Asia) [SLPS-25172]
+// Experimental. Use a disposable save. Both actions can reload the map at (200,300).
+// Click both sticks in a 2D field. Circle accepts, Cross cancels. L1/R1 + left/right: 10.
+
+[ToD2 - Developer - Field Debug]
+description=L3 + R3: Change Map or Char Test. Use a test save; warps can break events.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0FC00A0,extended,002AEA84
+patch=1,EE,E0FB2404,extended,002AEA86
+patch=1,EE,E0FAFFD7,extended,002AF340
+patch=1,EE,E0F91440,extended,002AF342
+patch=1,EE,E0F8FF10,extended,002DAD00
+patch=1,EE,E0F727BD,extended,002DAD02
+patch=1,EE,E0F601E6,extended,002DEAD0
+patch=1,EE,E0F50000,extended,002DEAD2
+patch=1,EE,E0F48150,extended,002DFE0C
+patch=1,EE,E0F3002E,extended,002DFE0E
+patch=1,EE,E0F2FFC0,extended,002DACE0
+patch=1,EE,E0F127BD,extended,002DACE2
+patch=1,EE,E0F00008,extended,002DACE4
+patch=1,EE,E0EF03E0,extended,002DACE6
+patch=1,EE,E0EE0040,extended,002DACE8
+patch=1,EE,E0ED27BD,extended,002DACEA
+patch=1,EE,E0EC0000,extended,002DACEC
+patch=1,EE,E0EB0000,extended,002DACEE
+patch=1,EE,E0EA0008,extended,002DACF0
+patch=1,EE,E0E903E0,extended,002DACF2
+patch=1,EE,E0E80008,extended,002DACF8
+patch=1,EE,E0E703E0,extended,002DACFA
+patch=1,EE,E0E6102D,extended,002DACFC
+patch=1,EE,E0E50000,extended,002DACFE
+patch=1,EE,E0E42000,extended,002DAF60
+patch=1,EE,E0E330C2,extended,002DAF62
+patch=1,EE,E0E2000A,extended,002DAF64
+patch=1,EE,E0E11040,extended,002DAF66
+patch=1,EE,E0E0002E,extended,002DAF68
+patch=1,EE,E0DF3C02,extended,002DAF6A
+patch=1,EE,E0DE002E,extended,002DAF6C
+patch=1,EE,E0DD3C04,extended,002DAF6E
+patch=1,EE,E0DC0898,extended,002DAF70
+patch=1,EE,E0DB2445,extended,002DAF72
+patch=1,EE,E0DAEAD0,extended,002DAF74
+patch=1,EE,E0D98C83,extended,002DAF76
+patch=1,EE,E0D80004,extended,002DAF78
+patch=1,EE,E0D78CA2,extended,002DAF7A
+patch=1,EE,E0D60001,extended,002DAF7C
+patch=1,EE,E0D52442,extended,002DAF7E
+patch=1,EE,E0D4182B,extended,002DAF80
+patch=1,EE,E0D30043,extended,002DAF82
+patch=1,EE,E0D20002,extended,002DAF84
+patch=1,EE,E0D11460,extended,002DAF86
+patch=1,EE,E0D00004,extended,002DAF88
+patch=1,EE,E0CFACA2,extended,002DAF8A
+patch=1,EE,E0CE0004,extended,002DAF8C
+patch=1,EE,E0CDACA0,extended,002DAF8E
+patch=1,EE,E0CC8000,extended,002DAF90
+patch=1,EE,E0CB30C2,extended,002DAF92
+patch=1,EE,E0CA000B,extended,002DAF94
+patch=1,EE,E0C91040,extended,002DAF96
+patch=1,EE,E0C8002E,extended,002DAF98
+patch=1,EE,E0C73C03,extended,002DAF9A
+patch=1,EE,E0C6002E,extended,002DAF9C
+patch=1,EE,E0C53C02,extended,002DAF9E
+patch=1,EE,E0C40898,extended,002DAFA0
+patch=1,EE,E0C32444,extended,002DAFA2
+patch=1,EE,E0C2EAD0,extended,002DAFA4
+patch=1,EE,E0C18C65,extended,002DAFA6
+patch=1,EE,E0C00004,extended,002DAFA8
+patch=1,EE,E0BF8C82,extended,002DAFAA
+patch=1,EE,E0BEFFFF,extended,002DAFAC
+patch=1,EE,E0BD2442,extended,002DAFAE
+patch=1,EE,E0BC182B,extended,002DAFB0
+patch=1,EE,E0BB0045,extended,002DAFB2
+patch=1,EE,E0BA0003,extended,002DAFB4
+patch=1,EE,E0B91460,extended,002DAFB6
+patch=1,EE,E0B80004,extended,002DAFB8
+patch=1,EE,E0B7AC82,extended,002DAFBA
+patch=1,EE,E0B6000A,extended,002DB1E8
+patch=1,EE,E0B51040,extended,002DB1EA
+patch=1,EE,E0B48000,extended,002DB1EC
+patch=1,EE,E0B330C2,extended,002DB1EE
+patch=1,EE,E0B20000,extended,002DB1F0
+patch=1,EE,E0B19522,extended,002DB1F2
+patch=1,EE,E0B00020,extended,002DB1F4
+patch=1,EE,E0AF3042,extended,002DB1F6
+patch=1,EE,E0AE0003,extended,002DB1F8
+patch=1,EE,E0AD1040,extended,002DB1FA
+patch=1,EE,E0AC0000,extended,002DB1FC
+patch=1,EE,E0AB8E02,extended,002DB1FE
+patch=1,EE,E0AA0002,extended,002DB200
+patch=1,EE,E0A91000,extended,002DB202
+patch=1,EE,E0A8000A,extended,002DB204
+patch=1,EE,E0A72442,extended,002DB206
+patch=1,EE,E0A60001,extended,002DB208
+patch=1,EE,E0A52442,extended,002DB20A
+patch=1,EE,E0A40000,extended,002DB20C
+patch=1,EE,E0A3AE02,extended,002DB20E
+patch=1,EE,E0A28000,extended,002DB210
+patch=1,EE,E0A130C2,extended,002DB212
+patch=1,EE,E0A0000A,extended,002DB214
+patch=1,EE,E09F1040,extended,002DB216
+patch=1,EE,E09E002E,extended,002DB218
+patch=1,EE,E09D3C04,extended,002DB21A
+patch=1,EE,E09C0000,extended,002DB21C
+patch=1,EE,E09B9522,extended,002DB21E
+patch=1,EE,E09A0020,extended,002DB220
+patch=1,EE,E0993042,extended,002DB222
+patch=1,EE,E0980003,extended,002DB224
+patch=1,EE,E0971040,extended,002DB226
+patch=1,EE,E0960000,extended,002DB228
+patch=1,EE,E0958E02,extended,002DB22A
+patch=1,EE,E0940002,extended,002DB22C
+patch=1,EE,E0931000,extended,002DB22E
+patch=1,EE,E092FFF6,extended,002DB230
+patch=1,EE,E0912442,extended,002DB232
+patch=1,EE,E090FFFF,extended,002DB234
+patch=1,EE,E08F2442,extended,002DB236
+patch=1,EE,E08E0000,extended,002DB238
+patch=1,EE,E08DAE02,extended,002DB23A
+patch=1,EE,E08C002E,extended,002DB23C
+patch=1,EE,E08B3C04,extended,002DB23E
+patch=1,EE,E08A0000,extended,002DB240
+patch=1,EE,E0898E03,extended,002DB242
+patch=1,EE,E088FE00,extended,002DB244
+patch=1,EE,E0878C82,extended,002DB246
+patch=1,EE,E086102A,extended,002DB248
+patch=1,EE,E0850062,extended,002DB24A
+patch=1,EE,E0840003,extended,002DB24C
+patch=1,EE,E0831440,extended,002DB24E
+patch=1,EE,E0820000,extended,002DB250
+patch=1,EE,E0810000,extended,002DB252
+patch=1,EE,E0800000,extended,002DB254
+patch=1,EE,E07FAE00,extended,002DB256
+patch=1,EE,E07E182D,extended,002DB258
+patch=1,EE,E07D0000,extended,002DB25A
+patch=1,EE,E07C0005,extended,002DB25C
+patch=1,EE,E07B0461,extended,002DB25E
+patch=1,EE,E07A002E,extended,002DB260
+patch=1,EE,E0793C02,extended,002DB262
+patch=1,EE,E078FE00,extended,002DB264
+patch=1,EE,E0778C82,extended,002DB266
+patch=1,EE,E076FFFF,extended,002DB268
+patch=1,EE,E0752442,extended,002DB26A
+patch=1,EE,E0740000,extended,002DB26C
+patch=1,EE,E073AE02,extended,002DB26E
+patch=1,EE,E072FFA0,extended,002DB118
+patch=1,EE,E07127BD,extended,002DB11A
+patch=1,EE,E0700060,extended,002DB538
+patch=1,EE,E06F27BD,extended,002DB53A
+patch=1,EE,E06E0000,extended,002DB2AC
+patch=1,EE,E06D8E04,extended,002DB2AE
+patch=1,EE,E06C0000,extended,002DB2BC
+patch=1,EE,E06B8E04,extended,002DB2BE
+patch=1,EE,E06A282D,extended,002DB2C0
+patch=1,EE,E0690000,extended,002DB2C2
+patch=1,EE,E068302D,extended,002DB2C4
+patch=1,EE,E0670000,extended,002DB2C6
+patch=1,EE,E066382D,extended,002DB2C8
+patch=1,EE,E06503A0,extended,002DB2CA
+patch=1,EE,E0646438,extended,002DB2CC
+patch=1,EE,E0630C0B,extended,002DB2CE
+patch=1,EE,E0620101,extended,002DB2D0
+patch=1,EE,E0612408,extended,002DB2D2
+patch=1,EE,E0600004,extended,002DB5B8
+patch=1,EE,E05F8C46,extended,002DB5BA
+patch=1,EE,E05E4946,extended,002E81D8
+patch=1,EE,E05D454C,extended,002E81DA
+patch=1,EE,E05C3A20,extended,002E81DC
+patch=1,EE,E05B7325,extended,002E81DE
+patch=1,EE,E05A0000,extended,002E81E0
+patch=1,EE,E0590000,extended,002E81E2
+patch=1,EE,E0582064,extended,002E816C
+patch=1,EE,E0572528,extended,002E816E
+patch=1,EE,E0562973,extended,002E8170
+patch=1,EE,E0550000,extended,002E8172
+patch=1,EE,E0540002,extended,002AF33C
+patch=1,EE,E0532842,extended,002AF33E
+patch=1,EE,E0520000,extended,002AF338
+patch=1,EE,E05186A2,extended,002AF33A
+// sll v1,a2,2 - party ID
+patch=1,EE,202DACE0,extended,00061880
+// lui v0,0x27
+patch=1,EE,202DACE4,extended,3C020027
+// addu v1,v0,v1
+patch=1,EE,202DACE8,extended,00431821
+// lw v0,-0x2C44(v1) - cache[ID-1]
+patch=1,EE,202DACEC,extended,8C62D3BC
+// beqz v0,load_failed
+patch=1,EE,202DACF0,extended,10400178
+// j retail party loader
+patch=1,EE,202DACF8,extended,0805466E
+// nop
+patch=1,EE,202DACFC,extended,00000000
+// lui a0,0x2E
+patch=1,EE,202DAF60,extended,3C04002E
+// lhu v1,0x6D6(a0) - repeat
+patch=1,EE,202DAF64,extended,948306D6
+// andi v1,v1,0xA000 - left/right
+patch=1,EE,202DAF68,extended,3063A000
+// beqz v1,confirm_check
+patch=1,EE,202DAF6C,extended,10600015
+// lhu a1,0x6D4(a0) - held
+patch=1,EE,202DAF70,extended,948506D4
+// andi a1,a1,12 - L1/R1
+patch=1,EE,202DAF74,extended,30A5000C
+// li v0,10
+patch=1,EE,202DAF78,extended,2402000A
+// li t0,1
+patch=1,EE,202DAF7C,extended,24080001
+// movn t0,v0,a1
+patch=1,EE,202DAF80,extended,0045400B
+// andi v1,v1,0x2000
+patch=1,EE,202DAF84,extended,30632000
+// negu v0,t0
+patch=1,EE,202DAF88,extended,00081023
+// movz t0,v0,v1 - negative for left
+patch=1,EE,202DAF8C,extended,0043400A
+// lw v1,0x89C(a0)
+patch=1,EE,202DAF90,extended,8C83089C
+// addu v1,v1,t0
+patch=1,EE,202DAF94,extended,00681821
+// lw a1,-0x1530(a0) - map count
+patch=1,EE,202DAF98,extended,8C85EAD0
+// slti v0,v1,0
+patch=1,EE,202DAF9C,extended,28620000
+// addu t0,v1,a1
+patch=1,EE,202DAFA0,extended,00654021
+// movn v1,t0,v0 - wrap left
+patch=1,EE,202DAFA4,extended,0102180B
+// sltu v0,v1,a1
+patch=1,EE,202DAFA8,extended,0065102B
+// subu t0,v1,a1
+patch=1,EE,202DAFAC,extended,00654023
+// movz v1,t0,v0 - wrap right
+patch=1,EE,202DAFB0,extended,0102180A
+// b confirm_check
+patch=1,EE,202DAFB4,extended,10000003
+// sw v1,0x89C(a0)
+patch=1,EE,202DAFB8,extended,AC83089C
+// lw v1,0(s0) - current party ID
+patch=1,EE,202DB1E8,extended,8E030000
+// li a1,1
+patch=1,EE,202DB1EC,extended,24050001
+// addiu a0,v1,-1
+patch=1,EE,202DB1F0,extended,2464FFFF
+// addiu v1,v1,1
+patch=1,EE,202DB1F4,extended,24630001
+// movz v1,a0,v0
+patch=1,EE,202DB1F8,extended,0082180A
+// slti v0,v1,1
+patch=1,EE,202DB1FC,extended,28620001
+// li a0,6
+patch=1,EE,202DB200,extended,24040006
+// movn v1,a0,v0
+patch=1,EE,202DB204,extended,0082180B
+// sltiu v0,v1,7
+patch=1,EE,202DB208,extended,2C620007
+// movz v1,a1,v0
+patch=1,EE,202DB20C,extended,00A2180A
+// b viewer_load - skip field hook
+patch=1,EE,202DB210,extended,10000017
+// sw v1,0(s0)
+patch=1,EE,202DB214,extended,AE030000
+// xori v1,v1,0x600 - L3 + R3 only
+patch=1,EE,202DB218,extended,38630600
+// bnez v1,resume
+patch=1,EE,202DB21C,extended,14600011
+// lhu v1,0x6D8(s4) - new press
+patch=1,EE,202DB220,extended,968306D8
+// beqz v1,resume
+patch=1,EE,202DB224,extended,1060000F
+// lh v1,0(s5) - pending request
+patch=1,EE,202DB228,extended,86A30000
+// bnez v1,resume
+patch=1,EE,202DB22C,extended,1460000D
+// lw v1,0x1AC0(s4) - field actor
+patch=1,EE,202DB230,extended,8E831AC0
+// beqz v1,resume
+patch=1,EE,202DB234,extended,1060000B
+// lw v1,0x1548(s3) - field input lock
+patch=1,EE,202DB238,extended,8E631548
+// bnez v1,resume
+patch=1,EE,202DB23C,extended,14600009
+// lhu v1,0x6EC(s4) - field flags
+patch=1,EE,202DB240,extended,968306EC
+// andi v1,v1,0x44
+patch=1,EE,202DB244,extended,30630044
+// bnez v1,resume
+patch=1,EE,202DB248,extended,14600006
+// lw v1,0x89C(s4) - current map
+patch=1,EE,202DB24C,extended,8E83089C
+// sltiu v1,v1,486
+patch=1,EE,202DB250,extended,2C6301E6
+// beqz v1,resume
+patch=1,EE,202DB254,extended,10600003
+// nop
+patch=1,EE,202DB258,extended,00000000
+// jal original field menu
+patch=1,EE,202DB25C,extended,0C0B6B40
+// nop
+patch=1,EE,202DB260,extended,00000000
+// resume: lh v0,0(s5) - replay after menu
+patch=1,EE,202DB264,extended,86A20000
+// j field loop branch
+patch=1,EE,202DB268,extended,080ABCD0
+// slti v0,v0,2 - displaced instruction
+patch=1,EE,202DB26C,extended,28420002
+// addiu sp,sp,-0x90
+patch=1,EE,202DB118,extended,27BDFF70
+// addiu sp,sp,0x90
+patch=1,EE,202DB538,extended,27BD0090
+// lw a2,0(s0) - existing buffer path
+patch=1,EE,202DB2AC,extended,8E060000
+// lw a2,0(s0) - fresh buffer path
+patch=1,EE,202DB2BC,extended,8E060000
+// lui v0,0x2E
+patch=1,EE,202DB2C0,extended,3C02002E
+// lw a0,0x6E4(v0) - field work buffer
+patch=1,EE,202DB2C4,extended,8C4406E4
+// lui a1,0x7000 - scratchpad
+patch=1,EE,202DB2C8,extended,3C057000
+// jal checked party loader
+patch=1,EE,202DB2CC,extended,0C0B6B38
+// addiu a3,sp,0x60
+patch=1,EE,202DB2D0,extended,27A70060
+// move a2,s0 - show party slot
+patch=1,EE,202DB5B8,extended,02003021
+// Party %d/6
+patch=1,EE,202E81D8,extended,74726150
+// party label
+patch=1,EE,202E81DC,extended,64252079
+// party label end
+patch=1,EE,202E81E0,extended,0000362F
+// Change Map %d/485
+patch=1,EE,202E816C,extended,38342F64
+// map label end
+patch=1,EE,202E8170,extended,00000035
+// lhu v1,0x6D4(s4) - held pad 1 buttons
+patch=1,EE,202AF33C,extended,968306D4
+// j field hotkey check
+patch=1,EE,202AF338,extended,080B6C86

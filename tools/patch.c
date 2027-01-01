@@ -1,4 +1,5 @@
 #include "balance.h"
+#include "field.h"
 #include <stdarg.h>
 
 typedef struct {
@@ -23,15 +24,26 @@ static const Signature shop_id[] = {
 static const Signature battle_id[] = {
     {0x2AEA84, 0x00042400}, {0x2E90D4, 0x8CA22B6C}
 };
+static const Signature field_id[] = {
+    {0x2AEA84, 0x240400A0}, {0x2AF340, 0x1440FFD7}, {0x2DAD00, 0x27BDFF10},
+    {0x2DEAD0, 486}, {0x2DFE0C, 0x002E8150}
+};
+
+typedef struct {
+    const uint8_t *data;
+    unsigned base, size;
+    const Signature *id;
+    size_t ids;
+} Region;
 
 // The overlays reuse addresses. Test both their identity and every original
 // value before the first write. Each failed E0 skips the rest of this group.
-static void section(Output *out, const Overlays *images, const char *title,
-                    const char *description, const Edit *edits, size_t n, bool shop) {
-    const uint8_t *data = shop ? images->shop : images->battle;
-    unsigned base = shop ? SHOP : BATTLE, size = shop ? SHOP_SIZE : BATTLE_SIZE;
-    const Signature *id = shop ? shop_id : battle_id;
-    size_t ids = shop ? COUNT(shop_id) : COUNT(battle_id);
+static void section(Output *out, Region region, const char *title,
+                    const char *description, const Edit *edits, size_t n) {
+    unsigned base = region.base, size = region.size;
+    bool shop = base == SHOP;
+    const Signature *id = region.id;
+    size_t ids = region.ids;
     unsigned remaining = 2*ids + (shop ? 2 : 3)*n;
     if (!n || remaining > 256) fail("Invalid group size: %s", title);
     emit(out, "\n[ToD2 - %s]\ndescription=%s\n", title, description);
@@ -42,7 +54,7 @@ static void section(Output *out, const Overlays *images, const char *title,
         unsigned width = shop && i >= ids ? 2 : 4;
         if (addr < base || addr-base > size-width || addr % width)
             fail("%s: invalid EE address %08X", title, addr);
-        const uint8_t *p = data + (addr-base);
+        const uint8_t *p = region.data + (addr-base);
         unsigned actual = width == 2 ? u16(p) : u32(p);
         if (actual != old)
             fail("%s at %08X: expected %08X, found %08X", title, addr, old, actual);
@@ -74,7 +86,9 @@ size_t build_patch(const Overlays *images, char *text, size_t capacity) {
         if (old != shop_rows[i].price)
             prices[n++] = (Edit){row+8, old, shop_rows[i].price, shop_rows[i].name};
     }
-    section(&out, images, "Grade Shop", "Balanced prices for 13 PS2 options.", prices, n, true);
+    Region shop = {images->shop, SHOP, SHOP_SIZE, shop_id, COUNT(shop_id)};
+    Region battle = {images->battle, BATTLE, BATTLE_SIZE, battle_id, COUNT(battle_id)};
+    section(&out, shop, "Grade Shop", "Balanced prices for 13 PS2 options.", prices, n);
     static const struct {
         const char *title, *description;
         const Edit *edits;
@@ -89,7 +103,19 @@ size_t build_patch(const Overlays *images, char *text, size_t capacity) {
         {"Zone - Off", "Right side: full SP/TP gains, ceiling 100. Choose one Zone option.", zone_off, COUNT(zone_off)},
     };
     for (size_t i = 0; i < COUNT(groups); i++)
-        section(&out, images, groups[i].title, groups[i].description,
-                groups[i].edits, groups[i].count, false);
+        section(&out, battle, groups[i].title, groups[i].description,
+                groups[i].edits, groups[i].count);
+    return out.used;
+}
+
+size_t build_field_patch(const uint8_t *field, char *text, size_t capacity) {
+    Output out = {text, 0, capacity};
+    Region scene = {field, FIELD, FIELD_SIZE, field_id, COUNT(field_id)};
+    emit(&out, "gametitle=Tales of Destiny 2 (Japan, Asia) [SLPS-25172]\n"
+               "// Experimental. Use a disposable save. Both actions can reload the map at (200,300).\n"
+               "// Click both sticks in a 2D field. Circle accepts, Cross cancels. L1/R1 + left/right: 10.\n");
+    section(&out, scene, "Developer - Field Debug",
+            "L3 + R3: Change Map or Char Test. Use a test save; warps can break events.",
+            field_edits, COUNT(field_edits));
     return out.used;
 }

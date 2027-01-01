@@ -8,11 +8,14 @@
 #define DEFAULT_INPUT "PS2"
 #define DEFAULT_OUTPUT "cheats"
 #define PATCH_NAME "SLPS-25172_A86BA5E4.pnach"
+#define FIELD_OUTPUT "developer"
+#define FIELD_PATCH_NAME "SLPS-25172_A86BA5E4-FieldDebug.pnach"
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
 enum {
     SHOP = 0x29BB00, SHOP_SIZE = 0x1B08,
     BATTLE = 0x2AEA80, BATTLE_SIZE = 0x5368C,
+    FIELD = 0x2AEA80, FIELD_SIZE = 0x3A850,
     OVERLAY_LIMIT = 0x80000
 };
 
@@ -44,3 +47,4 @@ size_t read_scene(unsigned index, uint8_t *out, size_t capacity);
 size_t unpack_type3(const uint8_t *data, size_t len, uint8_t *out, size_t cap);
 void close_disc(void);
 size_t build_patch(const Overlays *images, char *text, size_t capacity);
+size_t build_field_patch(const uint8_t *field, char *text, size_t capacity);

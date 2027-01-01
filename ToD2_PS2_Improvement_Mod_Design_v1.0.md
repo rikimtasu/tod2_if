@@ -2,7 +2,8 @@
 
 ## 1. Project Scope & Technical Baseline
 - **Target Executable:** `SLPS_251.72` (Original JP PS2 release; broadest cheat/memory documentation and fan-translation compatibility).
-- **Delivery Strategy:** Prototype all code and data changes as PCSX2 `.pnach` patches for fast iteration, then finalize as a standalone `.pnach` pack and/or ELF/`.xdelta` patch.
+- **Delivery strategy:** Use PCSX2 `.pnach` patches for prototyping and playtesting. Once the mod is complete, package the tested disc changes as a `.xdelta` patch with [jmacd/xdelta v3.3.0](https://github.com/jmacd/xdelta/releases/tag/v3.3.0). Keep the `.pnach` pack available for PCSX2.
+- **Final release check:** Use `xdelta3` version `3.3.0` for both encoding and verification. Create the delta from the clean source ISO and a separate, tested modified image. Apply the delta to the clean source, compare the reconstructed image byte for byte with the tested image, and boot-test it. Publish the delta and source revision requirements only. Verify each supported translation or revision separately.
 - **Translation Compatibility:** Keep v1.0 focused on **ELF/ASM and numeric data-table patches** (avoiding LZSS archive/script repacking) so the mod stacks cleanly on top of both Japanese and English-patched ISOs.
 
 ## 2. v1.0 Feature Roadmap

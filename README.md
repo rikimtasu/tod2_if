@@ -2,7 +2,13 @@
 
 **Target:** original Japanese PS2 release `SLPS-25172`, PCSX2 CRC `A86BA5E4`. The [design and address log](ToD2_PS2_Improvement_Mod_Design_v1.0.md) tracks the rest of the roadmap.
 
+**Release format:** The current prototype uses PCSX2 `.pnach` cheats. The final disc patch will use [xdelta3 v3.3.0](https://github.com/jmacd/xdelta/releases/tag/v3.3.0). The prototype runs without xdelta3.
+
 **Other discs:** [PS2 revision comparison and Destiny DC findings](PS2_Comparison.md). The optional comparison reads all five PS2 images. The patch builder only needs the original disc.
+
+**Optional developer menu:** [Field Debug PNACH](developer/SLPS-25172_A86BA5E4-FieldDebug.pnach) enables the original map selector and an experimental party character viewer. Read the [controls and save precautions](PS2_Field_Debug.md) before use. The regular patch works independently.
+
+**Save editor:** `build.cmd editor` builds the [Windows save editor](Save_Editor.md) for extracted version 9 slots. Prepare Grade Shop test balances, inspect six character records and compare two saves. The editor exports to new files only and runs without a disc.
 
 ## Try the patch
 
@@ -39,14 +45,21 @@ build.cmd "my discs"
 
 rem Optional read-only comparison of all five discs
 build.cmd compare "my discs"
+
+rem Build the separate field developer patch and run its offline tests
+build.cmd field-debug "my discs"
+
+rem Check the existing field developer patch without regenerating it
+build.cmd field-test "my discs"
 ```
 
 `build.cmd` resolves relative paths from the project root. It compiles the generator and tests, reads the ISO without modifying it, regenerates the patch and checks the actual PNACH against the disc. Edit [tools/balance.h](tools/balance.h) to change the preset; rebuilding replaces the generated file. FTLC's built-in C library supplies 64-bit file offsets and directory access.
 
-After compilation, `tod2.exe [ISO-or-directory] [output-directory]` and `tools\compare.exe [directory]` run independently of the compiler. Direct invocations resolve relative paths from the current directory.
+After compilation, `tod2.exe [ISO-or-directory] [output-directory]`, `tod2.exe field-debug [ISO-or-directory] [output-directory]` and `tools\compare.exe [directory]` run independently of the compiler. Direct invocations resolve relative paths from the current directory. Developer output defaults to `developer/`.
 
 ## What has been checked
 
 - The decompressed battle scene matches the raw copy in `FILE.FPB` byte for byte. Each patch group checks its overlay and all original values before writing. Tests model PCSX2's extended conditions and writes, including conflicting edits and 20 other overlays.
 - [tools/test.c](tools/test.c) runs selected original and patched MIPS paths with a small [test interpreter](tools/ee_test.h). It checks shop purchases/refunds, Grade math, the battle counter, resource gains and limits, critical hits, kills, and Gald totals.
-- PCSX2 gameplay and translation compatibility are **unverified**. For the first live test, compare the Grade Shop prices and deduction on a copied clear save. On a first-playthrough save, check positive and negative victory Grade, then compare SP/TP on each side of an enemy. Reopen a different menu and enter another battle to check overlay reloads. Avoid renaming the patch to target a different CRC without verifying that revision.
+- The project owner confirmed map wrapping and the character viewer in PCSX2 with the optional Field Debug patch. The viewer displays models; it cannot edit the battle party.
+- The **balance patch and translation compatibility** still need in-game testing. Compare the Grade Shop prices and deduction on a copied clear save. On a first-playthrough save, check positive and negative victory Grade, then compare SP/TP on each side of an enemy. Reopen a different menu and enter another battle to check overlay reloads. Avoid renaming the patch to target a different CRC without verifying that revision.

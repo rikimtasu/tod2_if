@@ -18,12 +18,11 @@ static float read_float(unsigned addr) {
     return v;
 }
 
-static void execute(unsigned pc, unsigned end) {
+static void run_instructions(unsigned pc, unsigned end, int limit) {
     uint32_t next = pc + 4, lo[2] = {0};
     bool cond = false;
-    r[RA] = 0x110000;
     for (int steps = 0; pc != end; steps++) {
-        if (steps >= 500 || pc > sizeof ram - 4 || pc % 4)
+        if (steps >= limit || pc > sizeof ram - 4 || pc % 4)
             fail("Execution failed at %08X, expected to reach %08X", pc, end);
         unsigned here = pc, w = u32(ram + here), op = w >> 26;
         unsigned s = w >> 21 & 31, t = w >> 16 & 31, d = w >> 11 & 31;
@@ -53,6 +52,8 @@ static void execute(unsigned pc, unsigned end) {
             case 35: r[d] = a - b; break;
             case 36: r[d] = r[s] & r[t]; break;
             case 37: r[d] = r[s] | r[t]; break;
+            case 38: r[d] = r[s] ^ r[t]; break;
+            case 39: r[d] = ~(r[s] | r[t]); break;
             case 42: r[d] = (int32_t)a < (int32_t)b; break;
             case 43: r[d] = a < b; break;
             case 45: r[d] = r[s] + r[t]; break;
@@ -71,6 +72,7 @@ static void execute(unsigned pc, unsigned end) {
             break;
         case 4: case 20: taken = a == b; likely = op == 20; break;
         case 5: case 21: taken = a != b; likely = op == 21; break;
+        case 7: taken = (int32_t)a > 0; break;
         case 9: r[t] = addr; break;
         case 10: r[t] = (int32_t)a < imm; break;
         case 11: r[t] = a < (uint32_t)imm; break;
@@ -119,4 +121,13 @@ static void execute(unsigned pc, unsigned end) {
         if (taken) next = here + 4 + imm*4;
         else if (likely) { pc = next; next += 4; }
     }
+}
+
+static void resume_execution(unsigned pc, unsigned end) {
+    run_instructions(pc, end, 500);
+}
+
+static void execute(unsigned pc, unsigned end) {
+    r[RA] = 0x110000;
+    resume_execution(pc, end);
 }

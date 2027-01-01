@@ -20,6 +20,21 @@ SLPS_*
 SCAJ_*
 SCKA_*
 
+# Keep memory cards, individual save slots and test exports local.
+*.ps2
+*.ps2/
+*.p2s
+*.psu
+*.max
+*.save
+*.edited
+*.bak
+BISLPS-*
+_pcsx2_*
+icon.sys
+icon.ico
+/saves/
+
 # Local build products and editor configuration
 *.exe
 *.dll

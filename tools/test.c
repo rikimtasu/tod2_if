@@ -1,59 +1,20 @@
-#include "ee_test.h"
-
-#define CHECK(expr) do { if (!(expr)) fail("Line %d: %s", __LINE__, #expr); } while (0)
+#include "pnach_test.h"
 
 enum { PRICES, VICTORY, ECONOMY, CRITICAL, KILL, TP, BALANCED, OFF, GROUPS };
 enum { ACTOR = 0x400000, STACK = 0x4FF000, STATE = 0x2FA000, GRADE = 0x1BADE0 };
-typedef struct { unsigned code, data; } Command;
-static struct { Command cmd[256]; unsigned count; } groups[GROUPS];
+static TestGroup groups[GROUPS];
 static Overlays images;
 static uint8_t other[OVERLAY_LIMIT];
 
 static void load_patch(const char *dir) {
-    static char text[32768], expected[32768];
+    static char expected[32768];
     size_t len = build_patch(&images, expected, sizeof expected);
-    char *path = join_path(dir, PATCH_NAME);
-    FILE *f = fopen(path, "rb");
-    if (!f) fail("Run tod2 first to build %s", path);
-    free(path);
-    CHECK(fread(text, 1, sizeof text, f) == len && !ferror(f));
-    fclose(f);
-    CHECK(!memcmp(text, expected, len));
-    int g = -1;
-    for (char *line = strtok(text, "\r\n"); line; line = strtok(NULL, "\r\n")) {
-        if (*line == '[') {
-            CHECK(++g < GROUPS);
-        } else if (!strncmp(line, "patch=", 6)) {
-            CHECK(g >= 0 && groups[g].count < 256);
-            Command *c = &groups[g].cmd[groups[g].count++];
-            CHECK(sscanf(line, "patch=1,EE,%8x,extended,%8x", &c->code, &c->data) == 2);
-        }
-    }
-    CHECK(g == GROUPS-1);
+    load_groups(dir, PATCH_NAME, expected, len, groups, GROUPS);
 }
 
-// PCSX2 extended commands emitted by the builder: E0 equality/skip, 1 and 2.
 static unsigned apply(int g) {
-    unsigned writes = 0, i = 0;
-    while (i < groups[g].count) {
-        Command c = groups[g].cmd[i++];
-        if ((c.code >> 24) == 0xE0) {
-            CHECK(c.data <= sizeof ram - 2);
-            if (u16(ram+c.data) != (uint16_t)c.code) i += (c.code >> 16) & 255;
-        } else {
-            unsigned addr = c.code & 0x0FFFFFFF;
-            if (g == PRICES) {
-                CHECK(c.code >> 28 == 1 && addr >= SHOP && addr <= SHOP+SHOP_SIZE-2);
-                write16(addr, c.data);
-            } else {
-                CHECK(c.code >> 28 == 2 && addr >= BATTLE && addr <= BATTLE+BATTLE_SIZE-4);
-                write32(addr, c.data);
-            }
-            writes++;
-        }
-    }
-    CHECK(i == groups[g].count);
-    return writes;
+    return g == PRICES ? apply_group(&groups[g], SHOP, SHOP_SIZE, 2)
+                       : apply_group(&groups[g], BATTLE, BATTLE_SIZE, 4);
 }
 
 static void reset(void) {
