@@ -13,7 +13,7 @@ int main(int argc, char **argv) {
     }
     static Overlays images;
     static uint8_t field[FIELD_SIZE];
-    static char text[32768];
+    static char text[PATCH_LIMIT];
     read_disc(argc > 1 ? argv[1] : DEFAULT_INPUT, &images);
     if (debug && read_scene(1, field, sizeof field) != FIELD_SIZE) fail("Unexpected field overlay size");
     close_disc();

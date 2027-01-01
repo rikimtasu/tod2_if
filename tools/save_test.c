@@ -42,10 +42,11 @@ static void shop_test(const Save *s, const char *disc) {
     read_disc(disc, &images);
     close_disc();
     const unsigned balance = 0x1BADE0, menu = 0x29D5B0;
-    for (int balanced = 0; balanced < 2; balanced++) {
+    const unsigned costs[][3]={{5000,5000,5000},{1200,1200,800},{3000,3000,2000}};
+    for (unsigned preset = 0; preset < COUNT(costs); preset++) {
         Save copy;
         Values v = save_values(s);
-        v.grade = (balanced ? 320000 : 1500000) + 80;
+        v.grade = (costs[preset][0]+costs[preset][1]+costs[preset][2])*100+80;
         v.clears = 2;
         CHECK(!edit_save(s, &v, &copy));
         memcpy(ram + 0x1BB2B0, copy.bytes + BODY, 0x3038);
@@ -62,7 +63,8 @@ static void shop_test(const Save *s, const char *disc) {
         for (unsigned i = 2; i <= 4; i++) {
             unsigned row = 0x29C428 + 12 * i;
             CHECK(u16(ram + row + 8) == shop_rows[i].old);
-            if (balanced) write16(row + 8, shop_rows[i].price);
+            if(preset==1)CHECK(costs[preset][i-2]==shop_rows[i].price);
+            write16(row + 8, costs[preset][i-2]);
             r[A1] = menu;
             r[T1] = menu + 0x14 + i;
             r[T2] = row;
@@ -72,7 +74,7 @@ static void shop_test(const Save *s, const char *disc) {
         execute(0x29BD18, 0x29BD4C);
         CHECK(u32(ram + balance) == 80);
     }
-    puts("OK: New Game+ transfer, original and Balanced carryover prices, fractional Grade retained");
+    puts("OK: New Game+ transfer, original, Balanced and PSP carryover prices, fractional Grade retained");
 }
 
 static void grade_test(const Save *s) {
@@ -330,6 +332,155 @@ static void combat_test(const Save *s, const char *disc) {
            techs);
 }
 
+static unsigned refreshes;
+static void check_stats(const Save *s,unsigned i){
+    const unsigned base=0x1B8278;
+    const uint8_t *a=actor(s,i);
+    if(!u16(a+EQUIP_OFFSET))return;
+    memcpy(ram+base,s->bytes+BODY,0x3038);
+    r[SP]=0x4FF000;r[A0]=0;r[A1]=i+1;r[A2]=0x200;r[RA]=RETURN_PC;
+    run_instructions(0x154658,RETURN_PC,200000);
+    CHECK(r[V0]==1);
+    for(unsigned k=0;k<19;k++){
+        unsigned offset=0x42+4*k;
+        int stored=(int16_t)u16(a+offset),calculated=(int16_t)u16(ram+base+ACTOR_SIZE*i+offset);
+        if(stored!=calculated)fail("Member %u, stat %u: editor %d, retail %d (weapon %u, effect %u, title %u)",i+1,k,stored,calculated,u16(a+EQUIP_OFFSET),a[EQUIP_OFFSET+2],a[0x210]);
+    }
+    refreshes++;
+}
+
+static void advanced_test(const Save *s) {
+    for(unsigned i=1;i<=200;i++){
+        r[A0]=i;r[RA]=RETURN_PC;run_instructions(0x14F6F0,RETURN_PC,20000);
+        CHECK(r[V0]==required_exp(i));
+    }
+    Values v=save_values(s);
+    Save out;
+    if(clear_save(s)){
+        CHECK(advanced_edit(s,&v,"level","1:40"));
+        CHECK(advanced_edit(s,&v,"gear","0:160:1:8:0:0"));
+        return;
+    }
+    CHECK(advanced_edit(s,&v,"gear","0:99:1:8:0:0"));
+    CHECK(advanced_edit(s,&v,"gear","0:160:1:9:0:0"));
+    CHECK(advanced_edit(s,&v,"difficulty","6"));
+    CHECK(advanced_edit(s,&v,"item","38:1"));
+    CHECK(!advanced_edit(s,&v,"difficulty","3"));
+    CHECK(!advanced_edit(s,&v,"item","1:0"));
+    CHECK(!edit_save(s,&v,&out));
+    game_verify(&out);
+    CHECK(!out.bytes[INVENTORY+1] && out.bytes[DIFFICULTY]==3);
+    if(!has_catalog())return;
+    unsigned swaps=0,owned=0;
+    for(unsigned i=0;i<MEMBERS;i++)if(recruited(s,i)){
+        const uint8_t *a=actor(s,i);
+        check_stats(s,i);
+        char spec[48];
+        v=save_values(s);
+        snprintf(spec,sizeof spec,"%u:all",i+1);
+        CHECK(!advanced_edit(s,&v,"learn",spec));
+        CHECK(!edit_save(s,&v,&out));
+        for(int j=0;j<ARTES;j++){
+            const uint8_t *old=arte_record(s,i,j), *updated=arte_record(&out,i,j);
+            CHECK(updated[1]==(old[0]?old[1]|1:old[1]));
+            CHECK(!memcmp(old+2,updated+2,8));
+        }
+        const unsigned levels[]={1,60,61,100,101,199,200};
+        for(unsigned k=0;k<COUNT(levels);k++) {
+            v=save_values(s);
+            unsigned level=levels[k];
+            if(level==a[0x3C])continue;
+            snprintf(spec,sizeof spec,"%u:%u",i+1,level);
+            CHECK(!advanced_edit(s,&v,"level",spec));
+            CHECK(!edit_save(s,&v,&out));
+            const uint8_t *b=actor(&out,i), *p=out.bytes+PREVIEW+i*PREVIEW_ACTOR_SIZE;
+            CHECK(b[0x3C]==level && p[14]==level && u32(b+0x34)==required_exp(level));
+            CHECK(u32(b+0x38)==required_exp(level+1)-required_exp(level));
+            CHECK(!memcmp(p+16,b+0x34,8) && u16(p+26)==u16(b+MAX_HP_OFFSET));
+            CHECK(u16(b+HP_OFFSET)<=u16(b+MAX_HP_OFFSET));
+            check_stats(&out,i);
+        }
+        game_verify(&out);
+        for(unsigned k=0;k<STAT_COUNT;k++){
+            v=save_values(s);
+            snprintf(spec,sizeof spec,"%u:%s:%u",i+1,stat_names[k],base_limit(k));
+            CHECK(!advanced_edit(s,&v,"stat",spec));
+            CHECK(!edit_save(s,&v,&out));
+            CHECK(u16(actor(&out,i)+0x40+4*k)==base_limit(k)*(k?16:1));
+            check_stats(&out,i);
+        }
+        for(unsigned t=1;t<160;t++)if(a[0x20+t/8]&(1<<(t%8))){
+            v=save_values(s);snprintf(spec,sizeof spec,"%u:%u",i+1,t);
+            CHECK(!advanced_edit(s,&v,"title",spec));
+            CHECK(!edit_save(s,&v,&out));check_stats(&out,i);owned++;
+            const uint8_t *title=ram+0x1C34E8+16*t;
+            for(unsigned k=0;k<13;k++){
+                int expected=ram[0x1BE3F8+512*i+k];
+                for(int j=4;j<12;j+=2)if(title[j]==k)expected+=(int8_t)title[j+1];
+                CHECK(actor(&out,i)[0x94+k]==(expected<0?0:expected>127?127:expected));
+            }
+            if(t==a[0x210]){
+                // Simulate a title-damaged save without changing the user's file.
+                Save damaged=*s,restored;
+                memset(damaged.bytes+BODY+i*ACTOR_SIZE+0x94,0x80,13);
+                game_seal(&damaged);v=save_values(&damaged);
+                CHECK(!advanced_edit(&damaged,&v,"title",spec));
+                CHECK(!edit_save(&damaged,&v,&restored));
+                CHECK(!memcmp(&restored,&out,sizeof out));
+            }
+        }
+        for(unsigned id=120;id<=468;id++){
+            v=save_values(s);snprintf(spec,sizeof spec,"1:%u:0:0:0:0",id);
+            CHECK(!advanced_edit(s,&v,"gear",spec));
+            unsigned pos=id<263?1:id<313?2:id<361?3:id<407?4:id<437?7:id<453?5:6;
+            snprintf(spec,sizeof spec,"%u:%u:1",i+1,pos);
+            if(advanced_edit(s,&v,"equip",spec))continue;
+            CHECK(!edit_save(s,&v,&out));check_stats(&out,i);swaps++;
+        }
+        if(u16(equipped_item(s,i,0)))for(unsigned effect=1;effect<=88;effect++){
+            v=save_values(s);snprintf(spec,sizeof spec,"%u:1:%u:8:0:0",i+1,effect);
+            CHECK(!advanced_edit(s,&v,"slots",spec));
+            CHECK(!edit_save(s,&v,&out));check_stats(&out,i);
+        }
+    }
+    if(recruited(s,0)){
+        v=save_values(s);
+        CHECK(advanced_edit(s,&v,"stat","1:atk:801"));
+        CHECK(advanced_edit(s,&v,"level","1:201"));
+        CHECK(advanced_edit(s,&v,"title","1:160"));
+        CHECK(advanced_edit(s,&v,"learn","1:250"));
+        CHECK(advanced_edit(s,&v,"enchant","1:1:1:32:1"));
+        CHECK(!advanced_edit(s,&v,"exp","1:673541"));
+        CHECK(!edit_save(s,&v,&out));
+        CHECK(actor(&out,0)[0x3C]==62);
+        CHECK(!advanced_edit(s,&v,"gear","1:160:1:1:2:8"));
+        CHECK(advanced_edit(s,&v,"equip","1:2:1"));
+        CHECK(!advanced_edit(s,&v,"equip","1:1:1"));
+        CHECK(!edit_save(s,&v,&out));
+        CHECK(!memcmp(out.bytes+BAG,equipped_item(s,0,0),6));
+        CHECK(u16(equipped_item(&out,0,0))==160 && equipped_item(&out,0,0)[2]==2);
+        check_stats(&out,0);
+        CHECK(!advanced_edit(s,&v,"slots","1:1:1:8:0:0"));
+        CHECK(!edit_save(s,&v,&out));
+        game_verify(&out);
+        if(arte_record(s,0,0)[0]==1 && (arte_record(s,0,0)[1]&3)==3){
+            v=save_values(s);
+            if(!advanced_edit(s,&v,"rank","1:1:4")){
+                CHECK(!advanced_edit(s,&v,"enchant","1:1:1:1:4"));
+                CHECK(!edit_save(s,&v,&out));
+                CHECK(arte_record(&out,0,0)[2]==1 && arte_record(&out,0,0)[3]==4);
+                CHECK(!advanced_edit(s,&v,"rank","1:1:1"));
+                CHECK(edit_save(s,&v,&out));
+                CHECK(!advanced_edit(s,&v,"enchant","1:1:1:0:0"));
+                CHECK(!advanced_edit(s,&v,"rank","1:1:4"));
+                CHECK(!edit_save(s,&v,&out));game_verify(&out);
+            }
+        }
+    }
+    printf("OK: %u retail stat refreshes including %u compatible gear swaps, %u owned titles and growth restoration\n",refreshes,swaps,owned);
+    puts("OK: 200 retail EXP thresholds, levels, stat limits, equipment swaps, inventory and learning");
+}
+
 int main(int argc, char **argv) {
     if (argc < 2 || argc > 3) fail("Usage: save_test <slot> [ISO-or-directory]");
     Save original;
@@ -344,7 +495,22 @@ int main(int argc, char **argv) {
     run_instructions(0x143A38, RETURN_PC, 100000); // retail CRC table initialization
     game_verify(&original);
     grade_test(&original);
-    shop_test(&original, argc == 3 ? argv[2] : DEFAULT_INPUT);
+    advanced_test(&original);
+    Save clear=original;
+    if(!clear_save(&clear)){
+        clear.bytes[FLAGS]|=8;
+        clear.bytes[CLEARS]=clear.bytes[0x10]=clear.bytes[0x33E]=1;
+        game_seal(&clear);
+        CHECK(!check_save(&clear));
+        Values v=save_values(&clear);
+        Save out;
+        CHECK(advanced_edit(&clear,&v,"level","1:40"));
+        v.inventory[1]^=1;CHECK(edit_save(&clear,&v,&out));
+        v=save_values(&clear);v.members[0].level^=1;CHECK(edit_save(&clear,&v,&out));
+        v=save_values(&clear);v.grade=320000;CHECK(!edit_save(&clear,&v,&out));game_verify(&out);
+        puts("OK: synthesized clear slot blocks character and inventory edits");
+    }
+    shop_test(&clear, argc == 3 ? argv[2] : DEFAULT_INPUT);
     regular_test(&original);
     combat_test(&original, argc == 3 ? argv[2] : DEFAULT_INPUT);
     const unsigned damage[] = {0, 8, PREVIEW, PREVIEW_CRC, PARTY, GRADE, FILE_CRC};

@@ -28,22 +28,41 @@ enum {
     ARTES = 21,
     EQUIPMENT = 7,
     EQUIP_OFFSET = 0x1A8,
-    MAX_USES = 9998
+    MAX_USES = 9998,
+    STAT_COUNT = 13, ENCHANTS = 26, CONSUMABLES = 37, BAG_SLOTS = 512,
+    INVENTORY = BODY + 0x11AC, BAG = BODY + 0x122C,
+    DIFFICULTY = 0x381, ITEM_LIMIT = 0x38A
 };
 
 typedef struct {
     uint8_t bytes[SAVE_BYTES];
 } Save;
 typedef struct {
-    uint16_t hp, gauge;
     float tp;
+    uint32_t exp;
+    uint16_t hp, gauge;
     uint16_t uses[ARTES];
+    uint16_t level, base[STAT_COUNT];
+    uint8_t title, learned[ARTES], enchants[ENCHANTS], assigned[ARTES][4];
+    bool restore_growth;
+    uint8_t gear[EQUIPMENT][6];
 } Combat;
 typedef struct {
     unsigned grade, clears, gald, lens;
     uint8_t party[MEMBERS];
     Combat members[MEMBERS];
+    uint8_t difficulty, inventory[CONSUMABLES+1];
+    uint8_t bag[BAG_SLOTS][6];
 } Values;
+
+extern const char *const stat_names[STAT_COUNT];
+unsigned required_exp(unsigned level);
+unsigned base_limit(unsigned stat);
+const char *advanced_edit(const Save *src, Values *v, const char *field, const char *text);
+const char *write_advanced(const Save *src, const Values *v, Save *out);
+void read_advanced(const Save *s, Values *v);
+void update_preview(Save *out, unsigned i);
+bool has_catalog(void);
 
 static inline bool clear_save(const Save *s) { return (s->bytes[FLAGS] & 8) != 0; }
 static inline const uint8_t *actor(const Save *s, unsigned i) {

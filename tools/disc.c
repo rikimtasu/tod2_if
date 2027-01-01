@@ -9,7 +9,7 @@ enum {
 
 static FILE *iso;
 static DiscFiles files;
-static uint8_t elf[1275360];
+static const uint8_t *elf;
 static uint8_t member[OVERLAY_LIMIT];
 
 void fail(const char *format, ...) {
@@ -28,6 +28,13 @@ static void read_at(uint64_t offset, uint8_t *dst, size_t size) {
         fail("Cannot read ISO at 0x%lX (%zu bytes)", (unsigned long)offset, size);
 }
 
+FILE *disc_stream(DiscFiles *layout) { *layout=files; return iso; }
+
+uint64_t member_offset(unsigned index) {
+    if (index >= MEMBER_COUNT) fail("Invalid FILE.FPB index %X", index);
+    return (uint64_t)files.archive.sector * 2048 + (u32(elf+FPB_INDEX+4*index) & ~63u);
+}
+
 size_t read_member(unsigned index, uint8_t *out) {
     if (index >= MEMBER_COUNT) fail("Invalid FILE.FPB index %X", index);
     const uint8_t *entry = elf + FPB_INDEX + 4 * index;
@@ -38,7 +45,7 @@ size_t read_member(unsigned index, uint8_t *out) {
         fail("Unexpected length for FILE.FPB member %X", index);
     size_t size = end - start - (loc & 63);
     if (end > files.archive.length) fail("Member %X exceeds FILE.FPB bounds", index);
-    read_at((uint64_t)files.archive.sector * 2048 + start, out, size);
+    read_at(member_offset(index), out, size);
     return size;
 }
 
@@ -105,8 +112,9 @@ size_t read_scene(unsigned index, uint8_t *out, size_t capacity) {
 }
 
 void read_disc(const char *path, Overlays *images) {
-    iso = open_image(path, "SLPS_251.72", 0xA86BA5E4u, elf, sizeof elf, &files);
-    if (files.exe.length != sizeof elf) fail("Unexpected SLPS_251.72 size");
+    iso = open_image(path, "SLPS_251.72", 0xA86BA5E4u, images->elf, ELF_SIZE, &files);
+    elf=images->elf;
+    if (files.exe.length != ELF_SIZE) fail("Unexpected SLPS_251.72 size");
     if (read_member(0x1AA0, member) != SHOP_SIZE) fail("Unexpected Grade Shop size");
     memcpy(images->shop, member, SHOP_SIZE);
     if (read_scene(0, images->battle, BATTLE_SIZE) != BATTLE_SIZE)

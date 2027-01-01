@@ -4,7 +4,8 @@
 - **Target Executable:** `SLPS_251.72` (Original JP PS2 release; broadest cheat/memory documentation and fan-translation compatibility).
 - **Delivery strategy:** Use PCSX2 `.pnach` patches for prototyping and playtesting. Once the mod is complete, package the tested disc changes as a `.xdelta` patch with [jmacd/xdelta v3.3.0](https://github.com/jmacd/xdelta/releases/tag/v3.3.0). Keep the `.pnach` pack available for PCSX2.
 - **Final release check:** Use `xdelta3` version `3.3.0` for both encoding and verification. Create the delta from the clean source ISO and a separate, tested modified image. Apply the delta to the clean source, compare the reconstructed image byte for byte with the tested image, and boot-test it. Publish the delta and source revision requirements only. Verify each supported translation or revision separately.
-- **Translation Compatibility:** Keep v1.0 focused on **ELF/ASM and numeric data-table patches** (avoiding LZSS archive/script repacking) so the mod stacks cleanly on top of both Japanese and English-patched ISOs.
+- **Translation Compatibility:** Keep changes to code and numeric tables. The original disc loads a type-3 compressed copy of the battle overlay. The builder re-encodes that stream within its original extent and updates the raw copy. Archive offsets, scripts and text assets stay in place. An English-patched image requires separate verification.
+- **Current builds:** [Balanced, PSP QoL and Balanced-Plus](README.md) passed offline tests and full xdelta3 3.3.0 round trips. The disc builds are playtest candidates until boot and gameplay are checked. [Player feedback and PSP options](Player_Feedback.md) records the extra changes, test evidence and remaining limitations.
 
 ## 2. v1.0 Feature Roadmap
 
@@ -26,19 +27,19 @@ Implemented below means a tested PCSX2 prototype. In-game balance and compatibil
 
 ### Tier 2 — Single-Function MIPS ASM Patches
 - [x] Prototype selectable right-side SP/TP recovery penalties (`-19.92%` or `0%`) and recovery ceilings (`80` or `100`)
-- [ ] Remove enemy guard-rate spike when attacking from behind (right side)
-- [ ] Apply physical arte damage multiplier, enemy P.DEF dampener, and hitstun/guard-break boost (see Section 3.3)
-- [ ] *(Spirit of ToD:DC)* Boost battle run speed (`+15–20%`) and trim backstep recovery (`3–5` frames)
-- [ ] *(Spirit of ToD:DC)* Shorten blockstun after a successful Press Guard for Flash Guard–style counters
-- [ ] *(Spirit of ToD:DC)* Boost Spirit Breaker Mode (SBM) buildup (`+20–30%`) from melee hits & Press Guards
-- [ ] Add button-combo encounter rate toggle (`0x` / `0.5x` / `1x`) on field and world map
+- [ ] Measure enemy guard frequency after normalizing the right-side AI condition. The change is implemented; its effect on guard rates is unconfirmed.
+- [x] Apply party physical attack scaling, enemy P.DEF dampening and stagger increase (see Section 3.3)
+- [x] *(Spirit of ToD:DC)* Boost the party movement factor (`+18.75%`) and trim backstep recovery (`4` frames)
+- [x] *(Spirit of ToD:DC)* Shorten the remaining timer after successful state-5 defense
+- [x] *(Spirit of ToD:DC)* Boost Spirit Blaster buildup from melee and state-5 defense
+- [x] Add L1 + R1 + L3 encounter rate cycle (`1x` / `0.5x` / `0x`) on field and world map
 
 ### Tier 3 — Code Caves & Stateful Hooks
-- [ ] *(Spirit of ToD:DC)* Trim normal/base-arte end-lag (`15–25%`) or widen arte cancel windows (`4–6` frames)
-- [ ] *(Spirit of ToD:DC — Stretch)* Relax melee arte chaining (e.g., `Base → Base → Arcane`) or reduce Enchant extension SP tax
-- [ ] Cutscene/dialogue fast-forward (accelerate text and wait timers while holding a button to avoid skipping story flags)
-- [ ] Buff Rune Bottle equipment refining odds/stat outcomes so crafted gear competes with late-game shops
-- [ ] Backport original-release bug fixes (Title stat overflow, infinite Rebirth Doll) while keeping Spell Cancel as an optional toggle
+- [x] *(Spirit of ToD:DC)* Widen the state-10 player input window by four animation frames
+- [x] *(Spirit of ToD:DC — Stretch)* Reduce seven melee enchant SP taxes
+- [x] Accelerate glyph display and automatic message waits while holding R2, preserving message locks and script dispatch
+- [x] Improve the fallback rank for inherited synthesis effects; verify recipe outcomes in game
+- [x] Implement local fixes for title growth overflow and Rebirth Doll consumption. Quick spell cancel recovery is an optional PNACH group.
 - [ ] *(Optional)* Quick Save / Save Anywhere in camp menu (with event-room lock protection to prevent softlocks)
 
 ### Tier 4 — Capstone / v1.5 Candidates
@@ -124,13 +125,21 @@ Target CRC `A86BA5E4`. Addresses below are EE virtual addresses. The original EL
 | SP recovery | `0x2C5888`, `0x2C5898`, `0x2D1298` | +4/+8 by hit counter, 30 frames | +6/+12, 45 frames | Guard timing needs playtesting |
 | Critical / kill SP | `0x2C5B38`–`0x2C5B54`, `0x2C6338`–`0x2C6384` | +5 SP and TP on critical; kill restores higher SP snapshot | +8 SP on critical, +4 base SP on kill | TP and Gald preservation tested |
 | TP recovery | `0x2D0A40`–`0x2D0A58`, `0x2C6D28` | Passive 0.02 + burst 0.06; eligible hit +1 | 0.025 + 0.075; +1.25 | Tested offline |
-| Zone SP/TP | `0x2C91E4`, `0x2C937C`, `0x2C9454`, `0x2C9578` | 0.5x, ceiling 50 | 0.80078125x / 80 or 1x / 100 | Gains, costs and ceilings tested; enemy guard AI pending |
-| Physical Damage / Hitstun | `TBD` | — | — | Not started |
-| Battle Run Speed / Backstep | `TBD` | — | — | Not started |
-| Press Guard Blockstun | `TBD` | — | — | Not started |
-| SBM Gauge Buildup | `0x2C95C8` gauge; `0x2C521C` state-5 bonus | +8 shared, +2 extra | Trial +8 shared, +4 extra | +20% in isolated tests on all four discs; confirm Press Guard in PCSX2 before adding to the patch |
+| Zone SP/TP | `0x2C91E4`, `0x2C937C`, `0x2C9454`, `0x2C9578` | 0.5x, ceiling 50 | 0.80078125x / 80 or 1x / 100 | Gains, costs and ceilings tested |
+| Zone AI | `0x2DADE4` | Target crosses zone boundary | Keep condition `0x80000` clear | Compare enemy guard rates and other AI responses in game |
+| Physical damage / stagger | `0x2C4CA4`, `0x2C6AD0` | ATK / max(2 × DEF, 50); move reaction byte | ATK ×21/16; enemy DEF ×13/16 on Normal+; reaction +25% | Physical branch, teams, difficulty, minimum divisor, spell exclusion tested |
+| Battle movement / backstep | `0x2D0EA4`, `0x2D0F08`, `0x2D21F4` | Movement factor, 32 frames | ×19/16, 28 frames | Both directions tested |
+| Press Guard | `0x2C5218` | State 5 on a successful defense | Party timer −4 when ≥5 | Compare state 5 and normal guards in game |
+| SBM gauge | `0x2C51B0`, `0x2C5198`, `0x2C521C` | +1 ordinary, +5 critical, +10 state 5 | Every fourth party hit +2, critical +6, state 5 +12 | Six independent counters; ordinary defense still +8 |
 | Spirit Blaster activation | `0x2C9690`; related state `0x2E4130` | Original has fewer checks | Investigate later-build flags 16/17 and byte `+0x198` | Tested offline; flag meanings pending |
 | Big Chef title | `0x127C48` script handler; `0x1556A8` recipe counter | No party award loop in this handler | Study Mega Hits `0x12A9BC` | Check story vs. menu recipe unlocks |
-| Arte End-Lag / Cancel Window | `TBD` | — | — | Not started |
-| Arte Chaining State Machine | `TBD` | — | — | Not started |
-| Encounter Step Counter | `TBD` | — | — | Not started |
+| Cancel window | `0x2CFFC0` | Exact link frame | Link frame or four preceding frames | 1,152 cases, including the zero sentinel |
+| Enchant extensions | `0x1F3CE4`–`0x1F3D10` | SP base from `0x151238` | Lower cost for 24–29 and 31 | 52 cost and rank cases |
+| Encounter step counter | `0x11DAA4`, `0x11DB74` | Accumulate distance | Normal, half with carry, off | Field/world, bottle and suppression combinations tested |
+| Dialogue | `0x11141C`, `0x1118C4`, `0x111A20` | Timed page counter, Cross reveal | R2 speeds display and automatic waits | Tested with locked and unlocked text |
+| Refining | `0x1552F0` | Inherited fallback rank −1 | Keep rank | Ranks 1–8 tested |
+| Title growth | `0x1545A8`–`0x154614` | Subtract previous modifier from clamped growth | Original profile + new title, clamp to 0–127 | 159 titles × 6 profiles, all 13 fields |
+| Rebirth Doll | `0x2E7E28`–`0x2E7E70` | Remove spare if present, unequip to bag | Clear equipped item and call `0x154658` | Six actors, full and empty bag, second KO branch |
+| Quick spell cancel | `0x2D15D0` | 16 recovery frames | 8 recovery frames | Optional PNACH only |
+
+Resident helpers use startup and shutdown log space from `0x20FCA0` to `0x21000F`. The retail logger at `0x14DB80` returns immediately. Formatted startup strings are excluded. The builder checks the original ELF CRC; PNACH verifies each installed helper before redirecting an overlay call. See [tools/qol.h](tools/qol.h) for exact locations and instructions.

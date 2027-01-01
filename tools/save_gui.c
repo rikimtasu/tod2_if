@@ -81,6 +81,7 @@ enum {
     GALD_BOX,
     LENS_BOX,
     BALANCED_COST,
+    PORTABLE_COST,
     STOCK_COST,
     MAXIMUM,
     PARTY_LIST,
@@ -104,6 +105,15 @@ enum {
     ARTE_LIST,
     USES_BOX,
     ARTE_INFO,
+    ADVANCED,
+    CATEGORY,
+    RECORDS,
+    HELP_TEXT,
+    ARGUMENT,
+    APPLY_VALUE,
+    RESULT,
+    ADV_STATS,
+    BATTLE_NOTES,
     ROW = 100,
     BUTTON = 0x80,
     EDIT = 0x81,
@@ -181,7 +191,8 @@ static void make_layout(void) {
     word(9);
     label("Segoe UI");
     button(OPEN, "&Open save...", 12, 10, 76);
-    line(MODE, "SLPS-25172   /   PS2 Japan, Asia", 99, 13, 290);
+    line(MODE, "SLPS-25172   /   PS2 Japan, Asia", 96, 13, 181);
+    button(ADVANCED,"&Character and items...",282,10,112);
     line(SUMMARY, "Open a save slot file, or drop its folder onto the program icon.", 12, 36, 380);
 
     control(0, BUTTON, GROUPBOX, "Grade Shop   /   Presets for artes, spells and enchants", 12, 53, 382,
@@ -191,9 +202,10 @@ static void make_layout(void) {
     line(0, "Clears", 135, 69, 34);
     control(CLEAR_BOX, EDIT, TAB | BORDER | 0x80, "", 169, 66, 31, 15);
     line(SPENDABLE, "", 213, 69, 169);
-    button(BALANCED_COST, "Balanced: 3,200", 22, 91, 116);
-    button(STOCK_COST, "Original: 15,000", 145, 91, 116);
-    button(MAXIMUM, "Maximum: 99,999", 268, 91, 116);
+    button(BALANCED_COST, "Balanced: 3,200", 22, 91, 91);
+    button(PORTABLE_COST, "PSP: 8,000", 117, 91, 77);
+    button(STOCK_COST, "Original: 15,000", 198, 91, 91);
+    button(MAXIMUM, "Max: 99,999", 293, 91, 91);
 
     control(0, BUTTON, GROUPBOX, "Choose a character", 12, 126, 223, 121);
     line(0, "Character", 22, 141, 66);
@@ -223,7 +235,8 @@ static void make_layout(void) {
     button(GUARD_TEST, "991 gauge", 200, 292, 83);
     button(RECOVERY_TEST, "10 TP", 289, 292, 95);
     control(NOTICE, LABEL, 0x80, "Exports always use a new file. Keep your original slot as a backup.",
-            13, 326, 380, 32);
+            13, 326, 280, 42);
+    button(BATTLE_NOTES,"Battle &notes",302,337,92);
 
     control(WHO, BUTTON, GROUPBOX, "Combat setup", 405, 6, 207, 112);
     line(0, "HP", 415, 20, 44);
@@ -245,7 +258,7 @@ static void make_layout(void) {
     button(EXPORT, "&Export copy...", 498, 337, 114);
 }
 
-static Save original;
+static Save original, preview;
 static Values pending;
 static bool loaded, testing;
 static const char *initial_path;
@@ -304,7 +317,7 @@ static void select_arte(int selected) {
         text(ARTE_INFO, "No techniques recorded");
     } else {
         unsigned slot = rows[selected];
-        const uint8_t *a = arte_record(&original, current, slot);
+        const uint8_t *a = arte_record(&preview, current, slot);
         text(USES_BOX, "%u", pending.members[current].uses[slot]);
         text(ARTE_INFO, "%s   /   Enchants (ID:level)\r\n%u:%u      %u:%u",
              a[1] & 1 ? "Learned" : "Locked", a[2], a[3], a[4], a[5]);
@@ -319,6 +332,7 @@ static void show_member(unsigned i) {
     const Combat *c = &pending.members[i];
     const uint8_t *a = actor(&original, i);
     bool can_edit = !clear_save(&original) && recruited(&original, i);
+    enabled(ADVANCED,can_edit);
     filling = true;
     text(WHO, "%s   /   %s", character[i + 1], can_edit ? "Combat setup" : "Read only");
     text(HP_BOX, "%u", c->hp);
@@ -331,12 +345,12 @@ static void show_member(unsigned i) {
     enabled(TP_BOX, can_edit);
     enabled(GAUGE_BOX, can_edit);
     char stats[240], gear[320] = {0};
-    stat_summary(&original, i, stats, sizeof stats);
+    stat_summary(&preview, i, stats, sizeof stats);
     text(STATS, "%s", stats);
     for (unsigned j = 0; j < EQUIPMENT; j++) {
         if (j) strcat(gear, "\r\n");
         size_t used = strlen(gear);
-        gear_summary(&original, i, j, gear + used, sizeof gear - used);
+        gear_summary(&preview, i, j, gear + used, sizeof gear - used);
     }
     text(GEAR, "%s", gear);
     SendDlgItemMessageA(window, ARTE_LIST, CB_RESETCONTENT, 0, 0);
@@ -374,9 +388,13 @@ static const char *store_member(void) {
         const char *err = set_combat(&original, &v, fields[k], arg);
         if (err) return err;
     }
+    Save next;
+    const char *err=edit_save(&original,&v,&next);
+    if(err)return err;
+    preview=next;
     pending = v;
     text(ROW + current * 4 + 2, "%u / %u", v.members[current].hp,
-         u16(actor(&original, current) + MAX_HP_OFFSET));
+         u16(actor(&preview, current) + MAX_HP_OFFSET));
     memset(changed, 0, sizeof changed);
     return NULL;
 }
@@ -420,6 +438,7 @@ static void populate(void) {
     for (unsigned i = 0; i < MEMBERS; i++)
         enabled(ROW + 4 * i, loaded && actor(&original, i)[0]);
     if (!loaded) {
+        enabled(ADVANCED, false);
         enabled(HP_BOX, false);
         enabled(TP_BOX, false);
         enabled(GAUGE_BOX, false);
@@ -428,6 +447,7 @@ static void populate(void) {
     }
     if (!loaded) return;
     pending = save_values(&original);
+    preview=original;
     enabled(MELEE, !clear && pending.party[5]);
     enabled(CASTERS, !clear && pending.party[5]);
     enabled(CLEAR_BOX, pending.clears != 0);
@@ -480,6 +500,198 @@ static const char *load(const char *path) {
 }
 
 static void warn(const char *msg) { MessageBoxA(window, msg, "ToD2 save editor", 0x30); }
+
+// All advanced fields go through the CLI's parser and the same checked save
+// builder. Keep a private transaction until the user chooses Keep changes.
+static const struct { const char *name,*key,*help; } actions[]={
+    {"Level","level","Level 1-200. Projects base stats from current growth and resets progress to the start of that level."},
+    {"Experience","exp","Total EXP, 0-20000000. The editor updates level and EXP to next level together."},
+    {"Base stats","stat","Choose a stat, then enter name:value. Example: atk:350. The gear-adjusted result appears on the right."},
+    {"Owned titles","title","Select an owned title ID. Reapply the current title to restore future growth from the disc's original character profile."},
+    {"Learn techniques","learn","Select a technique ID or type all. Only the character's existing records can be learned."},
+    {"Enchant ranks","rank","Enchant ID:rank (1-4). Lower assigned levels before reducing a learned rank."},
+    {"Assign enchants","enchant","Technique ID:slot:effect ID:rank. Example: 1:1:2:2. Use 0:0 for an empty effect. Slots are 1 or 2."},
+    {"Equipment slots","slots","Position:effect:rank:effect:rank. Example: 1:1:6:0:0. Ranks up to 8. Empty = 0:0."},
+    {"Equip from bag","equip","Position:bag number. Swaps that item with the equipped one. Positions 1 to 7 match the main window."},
+    {"Bag equipment","gear","Bag number:item ID:effect:rank:effect:rank. Bag 0 adds a new item. Example: 0:160:1:5:0:0."},
+    {"Supplies","item","Item ID:quantity for IDs 1-37. The count cannot exceed this save's item limit."},
+    {"Difficulty","difficulty","Choose 0-5. This changes the setting only. The game may reset locked difficulties."}
+};
+static Values draft;
+static Save staged;
+static char arguments[BAG_SLOTS+1][64];
+static unsigned action, entries;
+
+static void add_record(const char *arg,const char *fmt,...) {
+    if(entries>=COUNT(arguments))return;
+    char buf[140];va_list ap;va_start(ap,fmt);vsnprintf(buf,sizeof buf,fmt,ap);va_end(ap);
+    snprintf(arguments[entries++],sizeof arguments[0],"%s",arg);
+    SendDlgItemMessageA(window,RECORDS,LB_ADDSTRING,0,(intptr_t)buf);
+}
+
+static void pick_record(int row) {
+    if(row>=0 && (unsigned)row<entries)text(ARGUMENT,"%s",arguments[row]);
+}
+
+static void refresh_advanced(int selected) {
+    char arg[64],buf[240];
+    const uint8_t *a=actor(&staged,current);
+    const Combat *c=&draft.members[current];
+    const char *key=actions[action].key;
+    text(HELP_TEXT,"%s",actions[action].help);
+    stat_summary(&staged,current,buf,sizeof buf);
+    text(ADV_STATS,"%s  /  Lv. %u\r\nEXP %u\r\nTitle %u\r\nHP %u / %u\r\n\r\n%s",character[current+1],c->level,c->exp,c->title,c->hp,u16(a+MAX_HP_OFFSET),buf);
+    SendDlgItemMessageA(window,RECORDS,LB_RESETCONTENT,0,0);
+    entries=0;
+    if (!strcmp(key,"stat")) {
+        for(unsigned k=0;k<STAT_COUNT;k++) {
+            unsigned scale=k?16:1;
+            snprintf(arg,sizeof arg,"%s:%u",stat_names[k],c->base[k]/scale);
+            add_record(arg,"%-10s  base %.2f    max %u",stat_names[k],(double)c->base[k]/scale,base_limit(k));
+        }
+    } else if (!strcmp(key,"level") || !strcmp(key,"exp")) {
+        unsigned amount=!strcmp(key,"exp")?c->exp:c->level;
+        snprintf(arg,sizeof arg,"%u",amount);add_record(arg,"Current: %u",amount);
+        const unsigned levels[]={1,10,40,70,100,200};
+        for(unsigned i=0;i<COUNT(levels);i++) {
+            unsigned xp=required_exp(levels[i]);
+            snprintf(arg,sizeof arg,"%u",!strcmp(key,"exp")?xp:levels[i]);
+            add_record(arg,"Lv. %u    /    %u EXP",levels[i],xp);
+        }
+    } else if (!strcmp(key,"title")) {
+        for(unsigned t=1;t<160;t++)if(a[0x20+t/8]&(1<<(t%8))){
+            snprintf(arg,sizeof arg,"%u",t);add_record(arg,"Title %u   %s",t,c->title==t?"(equipped)":"");
+        }
+    } else if (!strcmp(key,"learn") || !strcmp(key,"enchant")) {
+        bool learn=!strcmp(key,"learn");
+        for(unsigned j=0;j<ARTES;j++) {
+            const uint8_t *r=arte_record(&staged,current,j);
+            if(!r[0])continue;
+            if(learn){
+                snprintf(arg,sizeof arg,"%u",r[0]);
+                add_record(arg,"%u  %s   /   %s",r[0],technique_name(r[0]),r[1]&1?"learned":"locked");
+            } else for(unsigned k=0;k<2;k++)if((r[1]&1) && ((r[1]&(2<<k))||r[2+2*k])){
+                snprintf(arg,sizeof arg,"%u:%u:%u:%u",r[0],k+1,r[2+2*k],r[3+2*k]);
+                add_record(arg,"%u %s  #%u   %u:%u",r[0],technique_name(r[0]),k+1,r[2+2*k],r[3+2*k]);
+            }
+        }
+        if(learn)add_record("all","Learn all listed techniques");
+    } else if (!strcmp(key,"rank")) {
+        for(unsigned k=0;k<ENCHANTS;k++)if(a[0xA2+k*2]){
+            snprintf(arg,sizeof arg,"%u:%u",a[0xA2+k*2],c->enchants[k]);
+            add_record(arg,"Enchant %u    /    rank %u",a[0xA2+k*2],c->enchants[k]);
+        }
+    } else if (!strcmp(key,"slots")) {
+        for(unsigned k=0;k<EQUIPMENT;k++){
+            const uint8_t *g=c->gear[k];
+            snprintf(arg,sizeof arg,"%u:%u:%u:%u:%u",k+1,g[2],g[4],g[3],g[5]);
+            gear_summary(&staged,current,k,buf,sizeof buf);add_record(arg,"%s",buf);
+        }
+    } else if (!strcmp(key,"gear") || !strcmp(key,"equip")) {
+        bool gear=!strcmp(key,"gear");
+        if(gear)add_record("0:160:0:0:0:0","Add a new equipment item");
+        for(unsigned i=0;i<BAG_SLOTS;i++){
+            const uint8_t *g=draft.bag[i];unsigned item=u16(g);if(!item)continue;
+            if(gear)snprintf(arg,sizeof arg,"%u:%u:%u:%u:%u:%u",i+1,item,g[2],g[4],g[3],g[5]);
+            else snprintf(arg,sizeof arg,"%u:%u",item<263?1:item<313?2:item<361?3:item<407?4:item<437?7:item<453?5:6,i+1);
+            add_record(arg,"Bag %u   /   Item %u   %u:%u   %u:%u",i+1,item,g[2],g[4],g[3],g[5]);
+        }
+    } else if (!strcmp(key,"item")) {
+        for(unsigned i=1;i<=CONSUMABLES;i++){
+            snprintf(arg,sizeof arg,"%u:%u",i,draft.inventory[i]);
+            add_record(arg,"Item %u    /    %u of %u",i,draft.inventory[i],staged.bytes[ITEM_LIMIT]);
+        }
+    } else {
+        const char *names[]={"Easy","Normal","Second","Hard","Mania","Unknown"};
+        for(unsigned k=0;k<6;k++){
+            snprintf(arg,sizeof arg,"%u",k);add_record(arg,"%u  %s %s",k,names[k],draft.difficulty==k?"(current)":"");
+        }
+    }
+    if (selected<0 || (unsigned)selected>=entries)selected=0;
+    SendDlgItemMessageA(window,RECORDS,LB_SETCURSEL,selected,0);
+    text(ARGUMENT,"");pick_record(selected);
+}
+
+static const char *apply_advanced(void) {
+    Values next=draft;Save out;
+    char buf[80],arg[100];GetDlgItemTextA(window,ARGUMENT,buf,sizeof buf);
+    const char *key=actions[action].key;
+    if(!strcmp(key,"gear")||!strcmp(key,"difficulty")||!strcmp(key,"item"))snprintf(arg,sizeof arg,"%s",buf);
+    else snprintf(arg,sizeof arg,"%u:%s",current+1,buf);
+    const char *err=advanced_edit(&original,&next,key,arg);
+    if(!err)err=edit_save(&original,&next,&out);
+    if(err)return err;
+    draft=next;
+    staged=out;
+    draft.members[current].hp=u16(actor(&staged,current)+HP_OFFSET);
+    refresh_advanced((int)SendDlgItemMessageA(window,RECORDS,LB_GETCURSEL,0,0));
+    return NULL;
+}
+
+static intptr_t advanced_dialog(Window h,unsigned msg,uintptr_t wp,intptr_t lp){
+    (void)lp;
+    if(msg==WM_INITDIALOG){
+        window=h;action=0;
+        for(size_t k=0;k<COUNT(actions);k++)SendDlgItemMessageA(h,CATEGORY,LB_ADDSTRING,0,(intptr_t)actions[k].name);
+        SendDlgItemMessageA(h,CATEGORY,LB_SETCURSEL,0,0);
+        SendDlgItemMessageA(h,ARGUMENT,0xC5,64,0);
+        refresh_advanced(0);
+        if(testing){
+            for(action=0;action<COUNT(actions);action++)refresh_advanced(0);
+            action=10;refresh_advanced(0);text(ARGUMENT,"1:500");
+            bool rejected=apply_advanced()!=NULL;
+            text(ARGUMENT,"1:0");
+            const char *err=apply_advanced();
+            if(!err && has_catalog()){
+                action=2;refresh_advanced(1);text(ARGUMENT,"atk:350");
+                err=apply_advanced();
+            }
+            EndDialog(h,err || !rejected || draft.inventory[1]? -1:1);
+        }
+        return 1;
+    }
+    if(msg==WM_CLOSE){EndDialog(h,0);return 1;}
+    if(msg!=WM_COMMAND)return 0;
+    unsigned id=wp&65535,ev=wp>>16;
+    if(id==CATEGORY && ev==1){
+        unsigned k=SendDlgItemMessageA(h,CATEGORY,LB_GETCURSEL,0,0);
+        if(k<COUNT(actions)){action=k;refresh_advanced(0);}return 1;
+    }
+    if(id==RECORDS && ev==1){pick_record((int)SendDlgItemMessageA(h,RECORDS,LB_GETCURSEL,0,0));return 1;}
+    if(ev)return 0;
+    if(id==2 || id==1){EndDialog(h,id==1);return 1;}
+    if(id==APPLY_VALUE){const char *err=apply_advanced();if(err)warn(err);else text(RESULT,"Applied to preview. Keep changes to return to the main editor.");return 1;}
+    return 0;
+}
+
+static const char *advanced_window(void){
+    const char *err=store_member();if(err)return err;
+    draft=pending;staged=preview;
+    // The main dialog has already been created; this template is for the child.
+    pos=0;dword(0x80C80840u);dword(0);word(0);word(0);word(0);word(496);word(254);
+    word(0);word(0);label("ToD2  |  Character and items");word(9);label("Segoe UI");
+    line(0,"Edit",11,9,83);line(0,"Choose an entry",119,9,165);line(0,"Character preview",318,9,160);
+    control(CATEGORY,LIST,TAB|BORDER|0x200101,"",11,23,101,135);
+    control(RECORDS,LIST,TAB|BORDER|0x200101,"",119,23,191,135);
+    control(ADV_STATS,LABEL,0x80,"",318,24,169,138);
+    control(HELP_TEXT,LABEL,0x80,"",11,166,470,25);
+    control(ARGUMENT,EDIT,TAB|BORDER|0x80,"",11,194,216,16);
+    control(APPLY_VALUE,BUTTON,TAB|1,"&Apply entry",235,193,75,18);
+    line(RESULT,"Select an entry, edit its value and click Apply entry.",11,225,300);
+    button(2,"Cancel",318,222,71);button(1,"&Keep changes",396,222,88);
+    Window owner=window;
+    intptr_t result=DialogBoxIndirectParamW(GetModuleHandleW(NULL),layout,owner,advanced_dialog,0);
+    window=owner;
+    if(result<0)return "Advanced editor could not initialize.";
+    if(result){
+        pending=draft;preview=staged;
+        const uint8_t *a=actor(&preview,current);
+        unsigned id=ROW+4*current;
+        text(id+1,"%u",a[0x3C]);text(id+2,"%u / %u",u16(a+HP_OFFSET),u16(a+MAX_HP_OFFSET));text(id+3,"%u",u32(a+0x34));
+        show_member(current);text(STATUS,"Changes ready for export");
+    }
+    return NULL;
+}
 
 static void choose_file(bool save) {
     static uint16_t file[4096], dir[4096];
@@ -544,6 +756,10 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
                 if (!err && (prepare(&copy) || memcmp(&copy, &original, sizeof copy)))
                     err = "GUI reset failed";
                 if (!err && !clear_save(&original) && pending.party[5]) {
+                    err=advanced_window();
+                    if(!err && (prepare(&copy) || copy.bytes[INVENTORY+1] ||
+                        (has_catalog() && u16(actor(&copy,current)+0x44)!=350*16)))
+                        err="Advanced changes did not survive the preview";
                     preset(CASTERS);
                     preset(GUARD_TEST);
                     preset(RECOVERY_TEST);
@@ -574,8 +790,7 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
             if (err)
                 fprintf(stderr, "UI check: %s\n", err);
             else
-                puts("OK: native dialog, available combat controls, save-type restrictions, reset and "
-                     "preview");
+                puts("OK: native dialog, save-type restrictions, combat controls, advanced preview and reset");
             EndDialog(h, err ? 1 : 0);
         } else if (err)
             warn(err);
@@ -625,6 +840,25 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
     if (event == EN_CHANGE && loaded && !filling) text(STATUS, "Edits in memory only");
     if (event) return 0;
     switch (id) {
+    case BATTLE_NOTES:
+        MessageBoxA(h,
+            "SP AND POSITION\r\n"
+            "Low SP hurts accuracy and evasion. Guard to recover between strings. "
+            "On the enemy side of the line, SP and TP gains are reduced.\r\n\r\n"
+            "TECHNIQUES AND ENCHANTS\r\n"
+            "Practice a technique to raise its use count. The first enchant works automatically. "
+            "Hold Circle during the move to request an action enchant. Check the SP and TP costs. "
+            "Some action enchants lead to mystic artes.\r\n\r\n"
+            "MOD CONTROLS\r\n"
+            "All disc presets: healing practice counts at 75% target HP or below.\r\n"
+            "Balanced and Balanced-Plus: hold L1 on results for total Grade, hold R2 for fast text, "
+            "and press L1 + R1 + L3 on the map to cycle normal, half and no encounters.\r\n\r\n"
+            "Use Character and items to view techniques, ranks, equipment and owned titles.",
+            "ToD2  |  Battle notes",0x40);
+        break;
+    case ADVANCED: {
+        const char *err=advanced_window();if(err)warn(err);break;
+    }
     case 2:
         EndDialog(h, 0);
         break;
@@ -642,6 +876,9 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
         break;
     case BALANCED_COST:
         text(GRADE_BOX, "3200.00");
+        break;
+    case PORTABLE_COST:
+        text(GRADE_BOX, "8000.00");
         break;
     case STOCK_COST:
         text(GRADE_BOX, "15000.00");

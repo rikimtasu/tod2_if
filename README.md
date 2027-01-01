@@ -1,20 +1,52 @@
-# Tales of Destiny 2 — PS2 improvement mod prototype
+# Tales of Destiny 2 — PS2 improvement mod
 
 **Target:** original Japanese PS2 release `SLPS-25172`, PCSX2 CRC `A86BA5E4`. The [design and address log](ToD2_PS2_Improvement_Mod_Design_v1.0.md) tracks the rest of the roadmap.
 
-**Release format:** The current prototype uses PCSX2 `.pnach` cheats. The final disc patch will use [xdelta3 v3.3.0](https://github.com/jmacd/xdelta/releases/tag/v3.3.0). The prototype runs without xdelta3.
+**Playtest builds:** Choose one PS2 patch below or use [selectable PCSX2 cheats](cheats/SLPS-25172_A86BA5E4.pnach) on the clean game. Each disc patch passed a full encode/decode comparison. Boot and gameplay testing are pending.
+
+| Download | What it changes |
+| --- | --- |
+| [Balanced](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced.xdelta) | The 24 core groups: combat, movement, Grade, equipment, title growth, practice credit, dialogue and encounters. |
+| [PSP QoL](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-PSP-QoL.xdelta) | Eight changes for players who want the original PS2 combat tuning: title growth repair, healing credit, PSP shop prices, lighter Grade losses in two paths, Judas's hidden finisher, reusable suspend saves and Fortuna's HP adjustment. |
+| [Balanced-Plus](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced-Plus.xdelta) | Balanced plus the PSP options for Judas, non-victory Grade, suspend saves and final boss HP. Uses Balanced shop prices and victory Grade. |
+
+All three apply directly to the **same original PS2 ISO**. Do not stack the deltas. PSP QoL brings selected handheld features to PS2. It does not modify a PSP ISO. [Player reports and implementation notes](Player_Feedback.md) explain the changes and remaining limitations.
 
 **Other discs:** [PS2 revision comparison and Destiny DC findings](PS2_Comparison.md). The optional comparison reads all five PS2 images. The patch builder only needs the original disc.
 
 **Optional developer menu:** [Field Debug PNACH](developer/SLPS-25172_A86BA5E4-FieldDebug.pnach) enables the original map selector and an experimental party character viewer. Read the [controls and save precautions](PS2_Field_Debug.md) before use. The regular patch works independently.
 
-**Save editor:** `build.cmd editor` builds the [Windows save editor](Save_Editor.md) for extracted version 9 slots. Prepare Grade Shop balances, switch battle formations, set HP, TP, Spirit Blaster gauge and learned technique counts, or compare two saves. The editor exports to new files only and runs without a disc.
+**Save editor:** `build.cmd editor` builds the [Windows save editor](Save_Editor.md) for extracted version 9 slots. Edit Grade, formations, levels, stats, titles, techniques, enchants, supplies, equipment and difficulty. The full build reads your disc once to generate local stat tables. The resulting editor runs offline and exports to new files only.
 
-## Try the patch
+## Apply the standalone disc patch
+
+Use your own **clean Japan/Asia SLPS-25172 ISO** (3,234,004,992 bytes). Check the source hash first. Other releases and translated images have not been validated. Use [xdelta3 v3.3.0](https://github.com/jmacd/xdelta/releases/tag/v3.3.0) and choose a new file for the patched copy. Example in Command Prompt from the project folder:
+
+```bat
+certutil -hashfile "original.iso" SHA256
+xdelta3.exe -d -D -s "original.iso" "patches\TOD2-SLPS-25172-Balanced.xdelta" "TOD2-Balanced.iso"
+certutil -hashfile "TOD2-Balanced.iso" SHA256
+```
+
+| File | SHA-256 |
+| --- | --- |
+| Original ISO, PCSX2 CRC `A86BA5E4` | `29dbb4b8f869f3e0bf6a4a87d265b2ae141dedbd6ccd8c953417fa6bbce6075c` |
+| [Balanced patch](patches/TOD2-SLPS-25172-Balanced.xdelta), 17,417 bytes | `6562c602e08753a4b9c93afd9ae6dd9d535ae0e5b06814c1c4b180f64824973a` |
+| Balanced ISO, PCSX2 CRC `C69A6EEB` | `469c7b5d6a51ca9f41de89a9710fb57fffbadb5ba5dfeb42925cc16b2fe469de` |
+| [PSP QoL patch](patches/TOD2-SLPS-25172-PSP-QoL.xdelta), 12,044 bytes | `7ec82f2cb3dafe63ee931d4e57d297640db3ae340e34bcdecd977bf0addafa79` |
+| PSP QoL ISO, PCSX2 CRC `A3CBF886` | `7dbf9918825e76a0821dc507c7bf04a78426531a63d155fcbbb84527958d947c` |
+| [Balanced-Plus patch](patches/TOD2-SLPS-25172-Balanced-Plus.xdelta), 17,640 bytes | `e7ae81e4581e50d08cde97daaff89f533f1ee8e51cb4b3219ec2014e06b0ab00` |
+| Balanced-Plus ISO, PCSX2 CRC `B880C187` | `0491dde4912b5ab678d0ef6796e5708c8b0ec99cdcd685471c1dafdc02f029eb` |
+
+For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in the example filenames. Boot the resulting ISO with gameplay cheats disabled. **Zone - Off**, **Quick spell cancel** and Field Debug stay separate. Back up your memory card and load through the game menu after a cold boot. Save states can restore code from another build. Test suspend loading on a duplicate card.
+
+**Balanced and Balanced-Plus controls:** Hold **L1** on the victory results screen to see total Grade. Release it for the battle award. Press **L1 + R1 + L3** together with no other buttons to cycle random encounters **normal → half → off → normal**. The setting has no on-screen indicator and resets at boot. Hold **R2** for faster dialogue and timed message waits. Release it before a choice. Story events, movie playback and scripted battles still use the game's rules.
+
+## Select individual groups on the original ISO
 
 1. Check the serial and CRC in PCSX2's game properties. Back up your save before testing, especially before spending Grade on a clear save.
 2. Copy [SLPS-25172_A86BA5E4.pnach](cheats/SLPS-25172_A86BA5E4.pnach) into your configured PCSX2 **cheats** folder. If you already have a file of that name, keep a backup and merge the named groups.
-3. Enable cheats and select the **ToD2** groups you want in the game's properties. Choose **at most one** Zone option. Boot from a powered-off VM. Use a full shutdown and reboot when changing groups; disabling a group leaves any code already written in memory until the overlay reloads.
+3. Enable cheats and select the **ToD2** groups you want in the game's properties. Choose **at most one each** of the Zone resource, Grade Shop and Victory Grade options. Boot from a powered-off VM. Use a full shutdown and reboot when changing groups; disabling a group leaves any code already written in memory until the overlay reloads.
 
 | Group | Effect |
 | --- | --- |
@@ -26,8 +58,32 @@
 | TP recovery | +25% passive recovery and eligible normal-hit gain. |
 | Zone - Balanced | Right-side positive SP/TP gains use 80.078125% of the front-side rate with a recovery ceiling of 80. |
 | Zone - Off | Right-side SP/TP gains and ceilings match the front side. |
+| Physical damage | For party physical hits on enemies, multiply the attack input by 21/16. Apply 13/16 enemy defense on Normal and higher. The original minimum divisor of 50 remains. The two effects stack; final damage depends on defense and rounding. |
+| Physical stagger | Add one quarter of the move's physical hit reaction value before the regular modifiers. |
+| Mobility | Party movement factor ×19/16 in two directions. The backstep timer changes from 32 to 28. |
+| Spirit Blaster and Press Guard | One extra point every fourth ordinary party hit. Critical award 5→6. State-5 defense 10→12, with four fewer frames of party recovery when at least five remain. |
+| Cancel timing | Open the state-10 player link check up to four animation frames early. |
+| Encounter rate | L1 + R1 + L3 cycles the field and world map distance multiplier. Bottle scaling and suppression flags still apply. |
+| Dialogue speed | R2 invokes fast text printing and advances automatic message waits by three ticks per frame. Locked messages keep the normal timing. |
+| Melee enchant costs | Reduce base SP on secondary effects 24–29 and 31. Existing rank discounts and TP costs stay in place. |
+| Title growth | Rebuild future stat growth from the character's original profile and the selected title, clamped to 0–127. |
+| Healing practice | Count a healing cast through 75% target HP, including exactly 75%. |
+| Missed arte credit | Give one use on the missed-arte recovery path when a party technique is recorded. Keep the original hit rewards and 9,998 cap. |
+| Grade balance | Hold L1 on victory results to display total Grade. |
+| Immediate equipment | Make the equipped effects and Rebirth Doll eligible when the menu closes. Keep the battle's equipment-change marker. |
+| Loni finisher | Require the deck brush for the random comedy version. The Kyle and New Game+ checks still apply. |
+| Refining | Preserve rank when synthesis fills a missing secondary effect candidate. Existing recipe and duplicate-effect rules still apply. |
+| Rebirth Doll | Consume the equipped doll directly and request a stat refresh. Avoid adding a spare to the bag or depending on free bag space. |
+| Zone tactics | Use the front-side result for the enemy AI test of whether the target is to the right. The effect on actual guard frequency needs playtesting. |
+| Quick spell cancel - Optional | Recovery after cancelling a cast changes from 16 to 8 frames. Regular casting stays unchanged. PNACH only. |
+| PSP - Judas | Second playthrough onward, 50% roll for the hidden finisher. The story condition is preserved. |
+| PSP - Non-victory Grade | Halve non-victory losses. |
+| PSP - Keep suspend save | Skip automatic slot removal after a valid resume load. The normal save editor still accepts regular and clear saves only. |
+| PSP - Fortuna | 150,000 base HP before difficulty scaling. |
+| PSP - Grade Shop | Use the PSP cost for each matching PS2 option, including 3,000 each for artes and spells and 2,000 for enchants. |
+| PSP - Victory Grade | Halve negative victory Grade on every playthrough; preserve positive awards. |
 
-Both Zone options preserve the existing behavior for spending resources. They leave HP healing and enemy guard AI alone. The two guard rewards are selected by the defender's hit counter; the exact relationship to Press Guard timing still needs a playtest. The changes target shared combat routines. Check both party and enemy behavior in battle.
+Both Zone resource options preserve the existing behavior for spending resources. Zone tactics is independent. The two SP guard rewards are selected by the defender's hit counter; the relationship to Press Guard timing still needs a playtest. Several routines are shared by both teams. Check party and enemy behavior in battle.
 
 ## Rebuild with FTLC
 
@@ -43,6 +99,19 @@ rem Supply an ISO or a directory, then optionally an output directory
 build.cmd "my discs\original.iso" "my patches"
 build.cmd "my discs"
 
+rem Build a new standalone ISO, or check an existing copy against the source
+build.cmd image create "original.iso" "balanced.iso"
+build.cmd image verify "original.iso" "balanced.iso"
+
+rem Rebuild, encode, decode and compare. Use a new directory and allow 6.5 GB.
+rem Put xdelta3.exe 3.3.0 on PATH or set XDELTA3 to the executable.
+build.cmd release "original.iso" "workspace\release"
+build.cmd release "original.iso" "workspace\portable" PSP-QoL
+build.cmd release "original.iso" "workspace\combined" Balanced-Plus
+
+rem Optional extra tests with your own extracted PSP BOOT.BIN and PS2 suspend slot
+tools\test.exe PS2 cheats "BOOT.BIN" "BISLPS-25172ToD2sv00"
+
 rem Optional read-only comparison of all five discs
 build.cmd compare "my discs"
 
@@ -53,13 +122,15 @@ rem Check the existing field developer patch without regenerating it
 build.cmd field-test "my discs"
 ```
 
-`build.cmd` resolves relative paths from the project root. It compiles the generator and tests, reads the ISO without modifying it, regenerates the patch and checks the actual PNACH against the disc. Edit [tools/balance.h](tools/balance.h) to change the preset; rebuilding replaces the generated file. FTLC's built-in C library supplies 64-bit file offsets and directory access.
+`build.cmd` resolves relative paths from the project root. It compiles the generator and tests, reads the ISO without modifying it, regenerates the patch and checks the actual PNACH against the disc. [tools/balance.h](tools/balance.h) and [tools/qol.h](tools/qol.h) define the edits. The release command retains both local images and publishes the `.xdelta` in the chosen directory only after a successful binary comparison. Distribute only the delta. FTLC's built-in C library supplies 64-bit file offsets and directory access.
 
 After compilation, `tod2.exe [ISO-or-directory] [output-directory]`, `tod2.exe field-debug [ISO-or-directory] [output-directory]` and `tools\compare.exe [directory]` run independently of the compiler. Direct invocations resolve relative paths from the current directory. Developer output defaults to `developer/`.
 
 ## What has been checked
 
 - The decompressed battle scene matches the raw copy in `FILE.FPB` byte for byte. Each patch group checks its overlay and all original values before writing. Tests model PCSX2's extended conditions and writes, including conflicting edits and 20 other overlays.
+- The image writer copies the original ISO and applies the preset to the ELF, Grade Shop and both battle copies. [The type-3 encoder](tools/pack.c) reuses intact token groups and accounts for references to edited bytes. Balanced uses 210,002 compressed bytes, PSP QoL 210,328 and Balanced-Plus 210,007 of the original 210,331. All 341,644 decompressed bytes match the intended overlay. The archive directory, scene offsets, field and world data stay intact. The writer compares the full output with the clean image plus the selected edits.
+- xdelta3 3.3.0 encoded and reconstructed all three full images. `fc.exe /b` reported no differences in each comparison. Tests matched all three disc presets to their PNACH selections.
 - [tools/test.c](tools/test.c) runs selected original and patched MIPS paths with a small [test interpreter](tools/ee_test.h). It checks shop purchases/refunds, Grade math, the battle counter, resource gains and limits, critical hits, kills, and Gald totals.
 - The project owner confirmed map wrapping and the character viewer in PCSX2 with the optional Field Debug patch. The viewer displays models; it cannot edit the battle party.
-- The **balance patch and translation compatibility** still need in-game testing. Compare the Grade Shop prices and deduction on a copied clear save. On a first-playthrough save, check positive and negative victory Grade, then compare SP/TP on each side of an enemy. Reopen a different menu and enter another battle to check overlay reloads. Avoid renaming the patch to target a different CRC without verifying that revision.
+- **In-game checks still needed:** boot, load a copied save, enter two battles separated by a menu, and compare movement, guard behavior, physical damage and spell damage. Test the encounter chord on foot and on the world map. Check R2 during dialogue, timed pages and choices. Try a Rebirth Doll with zero and several spares, compare synthesis previews and results, and save/reload the copy. Test Grade checkout on a copied clear save. Translation compatibility remains unverified.

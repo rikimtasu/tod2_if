@@ -6,11 +6,16 @@ static void usage(void) {
          "  tod2-save <slot>                  Open a file or slot folder in the editor\n"
          "  tod2-save inspect <slot>          Validate and print the save\n"
          "  tod2-save details <slot> <ID>     Stats, equipment and arte records for ID 1..6\n"
+         "  tod2-save inventory <slot>        Supply counts and numbered equipment bag\n"
          "  tod2-save compare <a> <b>         Compare two saves\n"
          "  tod2-save edit <slot> <new-file> --grade 3200.00 [--clears 2]\n"
          "  Regular saves also accept --party 3,1 --gald 1000 --lens 50.\n"
          "  --preset melee|casters|guard|low-tp (can be repeated)\n"
          "  --hp ID:value --tp ID:value --sbm ID:value --uses ID:arteID:count\n"
+         "  --level ID:level --exp ID:total --stat ID:name:value --title ID:ownedTitle\n"
+         "  --learn ID:arteID|all --rank ID:effect:rank --enchant ID:arteID:side:effect:rank\n"
+         "  --difficulty 0..5 --item itemID:qty --gear bag:itemID:effect:rank:effect:rank\n"
+         "  --equip ID:position:bag --slots ID:position:effect:rank:effect:rank\n"
          "  Options apply in order. Output must be a new file.");
 }
 
@@ -54,6 +59,15 @@ static int details(const Save *s, const char *id) {
            actor(s, i)[0x3C], c->hp, u16(actor(s, i) + MAX_HP_OFFSET), c->tp, c->gauge);
     stat_summary(s, i, line, sizeof line);
     puts(line);
+    printf("Base stats (level %u, next level in %u EXP):\n",c->level,u32(actor(s,i)+0x38));
+    for(unsigned k=0;k<STAT_COUNT;k++)printf("%s=%.2f%s",stat_names[k],(double)c->base[k]/(k?16:1),k%5==4?"\n":"  ");
+    printf("\nTitle %u | Owned:",c->title);
+    for(unsigned t=1;t<160;t++)if(actor(s,i)[0x20+t/8]&(1<<(t%8)))printf(" %u",t);
+    printf("\nGrowth per level before level scaling:");
+    for(unsigned k=0;k<STAT_COUNT;k++)printf(" %s:%d",stat_names[k],(int8_t)actor(s,i)[0x94+k]);
+    printf("\nEnchant ID:rank:");
+    for(unsigned k=0;k<ENCHANTS;k++)if(actor(s,i)[0xA2+k*2])printf(" %u:%u",actor(s,i)[0xA2+k*2],c->enchants[k]);
+    puts("");
     puts("Equipment: position, item ID, two slot ID:level pairs (0 = empty)");
     for (unsigned k = 0; k < EQUIPMENT; k++) {
         gear_summary(s, i, k, line, sizeof line);
@@ -104,16 +118,28 @@ int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "--ui-test")) return save_gui(argv[2], true);
     bool detail = !strcmp(argv[1], "details"), edit = !strcmp(argv[1], "edit"),
          diff = !strcmp(argv[1], "compare"), info = !strcmp(argv[1], "inspect");
-    if (!detail && !edit && !diff && !info && argc == 2 && argv[1][0] != '-')
+    bool inventory=!strcmp(argv[1],"inventory");
+    if (!inventory && !detail && !edit && !diff && !info && argc == 2 && argv[1][0] != '-')
         return save_gui(argv[1], false);
     if (!(edit && argc >= 6 && argc % 2 == 0) && !((diff || detail) && argc == 4) &&
-        !(info && argc == 3)) {
+        !((info || inventory) && argc == 3)) {
         usage();
         return 1;
     }
     Save src, out;
     const char *err = read_save(argv[2], &src);
     if (err) return error(err);
+    if(inventory){
+        Values v=save_values(&src);
+        printf("Difficulty %u | Item limit %u | Supplies (ID:quantity)\n",v.difficulty,src.bytes[ITEM_LIMIT]);
+        for(unsigned k=1;k<=CONSUMABLES;k++)printf("%u:%u%s",k,v.inventory[k],k%10?" ":"\n");
+        puts("\nBag : item : effect : rank : effect : rank");
+        for(unsigned k=0;k<BAG_SLOTS;k++){
+            const uint8_t *g=v.bag[k];
+            if(u16(g))printf("%u:%u:%u:%u:%u:%u\n",k+1,u16(g),g[2],g[4],g[3],g[5]);
+        }
+        return 0;
+    }
     if (detail) return details(&src, argv[3]);
     if (info) {
         inspect(&src);

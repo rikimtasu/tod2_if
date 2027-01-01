@@ -19,11 +19,21 @@ static float read_float(unsigned addr) {
 }
 
 static void run_instructions(unsigned pc, unsigned end, int limit) {
-    uint32_t next = pc + 4, lo[2] = {0};
+    uint32_t next = pc + 4, lo[2] = {0}, hi[2]={0};
     bool cond = false;
     for (int steps = 0; pc != end; steps++) {
         if (steps >= limit || pc > sizeof ram - 4 || pc % 4)
             fail("Execution failed at %08X, expected to reach %08X", pc, end);
+        // Model the two bulk-memory library functions used by the retail
+        // equipment routines. Neither one's internal vector loop is under test.
+        if (pc==0x18F9A8 || pc==0x103780) {
+            unsigned dst=r[A0],src=r[A1],n=r[A2];
+            if(n>sizeof ram || dst>sizeof ram-n || (pc==0x103780 && src>sizeof ram-n))
+                fail("Bad bulk transfer at %08X",pc);
+            if(pc==0x18F9A8)memset(ram+dst,src,n);
+            else memmove(ram+dst,ram+src,n);
+            r[V0]=dst;pc=r[RA];next=pc+4;continue;
+        }
         unsigned here = pc, w = u32(ram + here), op = w >> 26;
         unsigned s = w >> 21 & 31, t = w >> 16 & 31, d = w >> 11 & 31;
         unsigned shift = w >> 6 & 31, fn = w & 63;
@@ -39,14 +49,18 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
             case 0: r[d] = b << shift; break;
             case 2: r[d] = b >> shift; break;
             case 3: r[d] = (uint32_t)((int32_t)b >> shift); break;
+            case 4: r[d] = b << (a&31); break;
+            case 7: r[d] = (uint32_t)((int32_t)b >> (a&31)); break;
             case 8: next = a; break;
             case 10: if (!b) r[d] = r[s]; break;
             case 11: if (b) r[d] = r[s]; break;
+            case 16: r[d] = hi[op == 28]; break;
             case 18: r[d] = lo[op == 28]; break;
-            case 24: r[d] = lo[0] = a * b; break; // R5900 MULT also writes rd
+            case 24: r[d] = lo[op == 28] = a * b; break; // MULT and MULT1 also write rd
             case 26:
                 if (!b) fail("Division by zero at %08X", here);
                 lo[op == 28] = (int32_t)a / (int32_t)b;
+                hi[op == 28] = (int32_t)a % (int32_t)b;
                 break;
             case 33: r[d] = a + b; break;
             case 35: r[d] = a - b; break;
@@ -57,6 +71,7 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
             case 42: r[d] = (int32_t)a < (int32_t)b; break;
             case 43: r[d] = a < b; break;
             case 45: r[d] = r[s] + r[t]; break;
+            case 56: r[d] = r[t] << shift; break;
             case 58: r[d] = r[t] >> shift; break;
             default: goto unsupported;
             }
@@ -72,6 +87,7 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
             break;
         case 4: case 20: taken = a == b; likely = op == 20; break;
         case 5: case 21: taken = a != b; likely = op == 21; break;
+        case 6: taken = (int32_t)a <= 0; break;
         case 7: taken = (int32_t)a > 0; break;
         case 9: r[t] = addr; break;
         case 10: r[t] = (int32_t)a < imm; break;
@@ -93,6 +109,7 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
                 case 3: fp[shift].f = x / y; break;
                 case 6: fp[shift].f = x; break;
                 case 36: fp[shift].i = (int32_t)x; break;
+                case 50: cond = x == y; break;
                 case 52: cond = x < y; break;
                 case 54: cond = x <= y; break;
                 default: goto unsupported;

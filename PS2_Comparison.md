@@ -27,7 +27,7 @@ Addresses below are EE virtual addresses unless marked as file or scene offsets.
 
 All four ToD2 discs use `FILE.FPB` member `0x11`, scene 0. The 24 stock shop prices and option flags match at relative offset `+0x928`, stride 12, price at `+8`. None has cheaper stock prices. The regional shops have different text lengths and pointers.
 
-**Do not rename the existing patch for another CRC.** The tool found all 65 distinct stock battle instruction sites for the current groups. On each later disc, 62 matched word-for-word at their new locations. The other three load addresses for the Grade section. Some replacements also embed addresses: the kill bonus calls the SP routine, and Victory Grade builds a pointer into the save data. Both need revision-specific operands. A single offset cannot handle the shifts within the overlay.
+**Do not rename the existing patch for another CRC.** The comparison covers the original eight PNACH groups, with 65 distinct stock battle instruction sites. On each later disc, 62 matched word-for-word at their new locations. The other three load addresses for the Grade section. Some replacements also embed addresses: the kill bonus calls the SP routine, and Victory Grade builds a pointer into the save data. Both need revision-specific operands. A single offset cannot handle the shifts within the overlay. The additional groups and disc build target the original release only.
 
 | First site in each group | Original | Mega Hits | Asia | Korea |
 | --- | --- | --- | --- | --- |
@@ -59,11 +59,11 @@ With other vetoes clear, the original rejects flag bit 30 of battle state `+0x31
 
 The original script handler at `0x127C48` returns the recipe operation's success flag. Mega Hits additionally calls the recipe counter at `0x12A9BC`, checks type `2` against `30`, walks six party slots and calls the title helper with ID `0x47` for each nonzero character ID. Asia and Korea have the same check at `0x127DA4` and `0x1281BC`. The original already has the counter at `0x1556A8`, and its cooking menu calls it. A backport should cover the missing script path and preserve the original return value and duplicate-title check.
 
-The condition matches **Big Chef** (ビッグシェフ) in the [Kyle](https://www.pluto-dm.com/tod2/ttl01.html) and [Harold](https://www.pluto-dm.com/tod2/ttl06.html) title lists. Verify the displayed title in a clear test save. This finding concerns acquisition; the stat-overflow issue remains open.
+The condition matches **Big Chef** (ビッグシェフ) in the [Kyle](https://www.pluto-dm.com/tod2/ttl01.html) and [Harold](https://www.pluto-dm.com/tod2/ttl06.html) title lists. Verify the displayed title in a clear test save. The disc presets leave acquisition alone. Their separate fix at `0x1545A8` rebuilds future growth from the original profile and clamps it to 0–127 during a title change.
 
 ### Lower-priority differences
 
-- **Rebirth Doll:** the item `0x01B0` revive branch, quarter-HP restore and call to the equipment consumption helper have the same instruction pattern across these discs. On the original, inspect `0x2C5F60` and `0x2E7E08`. The helper tests stock before decrementing it. No confirmed fix surfaced here. Inventory handling and save state still need investigation.
+- **Rebirth Doll:** the item `0x01B0` revive branch, quarter-HP restore and call to the equipment consumption helper have the same instruction pattern across these discs. On the original, `0x2E7E08` removes a spare if available and then requests unequipping to the bag. Balanced consumes the equipped item and requests a stat refresh. This local change still needs an in-game KO and save/reload test.
 - **Memory allocation:** a battle allocation grew from 768 KiB to 1,280 KiB. Mega Hits also moves the 512 KiB buffer at `0x2FBB50` to allocation base plus `0xC0000`. Copying only the size change would miss the new layout. Revisit this if adding a HUD or large overlays.
 
 ## Destiny DC: what the effect descriptions say

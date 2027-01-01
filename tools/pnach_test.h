@@ -8,7 +8,7 @@ typedef struct { Command cmd[256]; unsigned count; } TestGroup;
 
 static void load_groups(const char *dir, const char *file, const char *expected, size_t len,
                         TestGroup *groups, int count) {
-    static char text[32768];
+    static char text[PATCH_LIMIT];
     char *path = join_path(dir, file);
     FILE *f = fopen(path, "rb");
     if (!f) fail("Run tod2 first to build %s", path);

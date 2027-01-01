@@ -221,6 +221,7 @@ Values save_values(const Save *s) {
     Values v = {
         .grade = u32(b + GRADE), .clears = b[CLEARS], .gald = u32(b + GALD), .lens = u32(b + LENS)};
     memcpy(v.party, b + PARTY, MEMBERS);
+    read_advanced(s,&v);
     for (unsigned i = 0; i < MEMBERS; i++) {
         const uint8_t *a = actor(s, i);
         Combat *c = &v.members[i];
@@ -250,7 +251,7 @@ static const char *write_combat(const Save *s, unsigned i, const Combat *old, co
     uint8_t *a = out->bytes + BODY + i * ACTOR_SIZE;
     uint8_t *preview = out->bytes + PREVIEW + i * PREVIEW_ACTOR_SIZE;
     if (c->hp != old->hp) {
-        if (!old->hp || !c->hp || c->hp > u16(a + MAX_HP_OFFSET))
+        if (!old->hp || !c->hp || c->hp > 9999)
             return "Use 1 through the character's maximum HP. KO changes are disabled.";
         put16(a + HP_OFFSET, c->hp);
         put16(preview + 0x18, c->hp);
@@ -268,7 +269,7 @@ static const char *write_combat(const Save *s, unsigned i, const Combat *old, co
     for (unsigned j = 0; j < ARTES; j++) {
         if (c->uses[j] == old->uses[j]) continue;
         const uint8_t *record = arte_record(s, i, j);
-        if (!record[0] || !(record[1] & 1)) return "Usage changes require a learned arte or spell.";
+        if (!record[0] || !c->learned[j]) return "Usage changes require a learned arte or spell.";
         if (c->uses[j] > MAX_USES) return "Use counts must be between 0 and 9998.";
         put16(a + ARTE_OFFSET + 10 * j + 6, c->uses[j]);
     }
@@ -298,9 +299,13 @@ const char *edit_save(const Save *src, const Values *v, Save *out) {
     put32(b + 0x344, v->lens);
     memcpy(b + PARTY, v->party, MEMBERS);
     memcpy(b + 0x300, v->party, MEMBERS);
+    err=write_advanced(src,v,out);
+    if (err) return err;
     for (unsigned i = 0; i < MEMBERS; i++) {
         err = write_combat(src, i, &old.members[i], &v->members[i], out);
         if (err) return err;
+        if (v->members[i].hp!=old.members[i].hp && v->members[i].hp>u16(actor(out,i)+MAX_HP_OFFSET))
+            return "HP exceeds the new maximum.";
     }
     update_crc(out);
     return check_save(out);
@@ -381,7 +386,7 @@ const char *apply_preset(const Save *s, Values *v, const char *name) {
 const char *set_combat(const Save *s, Values *v, const char *field, const char *text) {
     if (!strcmp(field, "preset")) return apply_preset(s, v, text);
     if (strcmp(field, "hp") && strcmp(field, "tp") && strcmp(field, "sbm") && strcmp(field, "uses"))
-        return set_value(v, field, text);
+        return advanced_edit(s,v,field,text);
     if (text[0] < '1' || text[0] > '6' || text[1] != ':')
         return "Use character ID:value, for example 1:100.";
     unsigned i = text[0] - '1', value;
@@ -389,7 +394,7 @@ const char *set_combat(const Save *s, Values *v, const char *field, const char *
     Combat *c = &v->members[i];
     text += 2;
     if (!strcmp(field, "hp")) {
-        if (!number(text, false, u16(actor(s, i) + MAX_HP_OFFSET), &value) || !value)
+        if (!number(text, false, 9999, &value) || !value)
             return "HP must be between 1 and this character's maximum.";
         c->hp = value;
     } else if (!strcmp(field, "tp")) {
@@ -408,7 +413,7 @@ const char *set_combat(const Save *s, Values *v, const char *field, const char *
             return "Specify an existing arte ID and a use count of 0 to 9998.";
         for (unsigned j = 0; j < ARTES; j++) {
             const uint8_t *record = arte_record(s, i, j);
-            if (record[0] == arte && (record[1] & 1)) {
+            if (record[0] == arte && c->learned[j]) {
                 c->uses[j] = value;
                 return NULL;
             }

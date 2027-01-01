@@ -16,12 +16,14 @@ enum {
     SHOP = 0x29BB00, SHOP_SIZE = 0x1B08,
     BATTLE = 0x2AEA80, BATTLE_SIZE = 0x5368C,
     FIELD = 0x2AEA80, FIELD_SIZE = 0x3A850,
-    OVERLAY_LIMIT = 0x80000
+    OVERLAY_LIMIT = 0x80000, ELF_BASE = 0xFF000, ELF_SIZE = 1275360,
+    PATCH_LIMIT = 98304
 };
 
 typedef struct {
     uint8_t shop[SHOP_SIZE];
     uint8_t battle[BATTLE_SIZE];
+    uint8_t elf[ELF_SIZE];
 } Overlays;
 
 typedef struct { unsigned sector, length; } DiscFile;
@@ -46,5 +48,9 @@ size_t read_member(unsigned index, uint8_t *out);
 size_t read_scene(unsigned index, uint8_t *out, size_t capacity);
 size_t unpack_type3(const uint8_t *data, size_t len, uint8_t *out, size_t cap);
 void close_disc(void);
+uint64_t member_offset(unsigned index);
+FILE *disc_stream(DiscFiles *layout);
 size_t build_patch(const Overlays *images, char *text, size_t capacity);
+typedef enum { BALANCED_DISC, PSP_QOL_DISC, PLUS_DISC } Preset;
+void patched_image(const Overlays *images, Overlays *out, Preset preset);
 size_t build_field_patch(const uint8_t *field, char *text, size_t capacity);

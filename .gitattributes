@@ -4,3 +4,4 @@
 *.c text eol=lf
 *.h text eol=lf
 *.md text eol=lf
+*.xdelta binary

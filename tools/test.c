@@ -1,24 +1,28 @@
 #include "pnach_test.h"
 
-enum { PRICES, VICTORY, ECONOMY, CRITICAL, KILL, TP, BALANCED, OFF, GROUPS };
+enum { PRICES, VICTORY, ECONOMY, CRITICAL, KILL, TP, BALANCED, OFF,
+       POWER, STUN, RUN, GAUGE, CANCEL, RATE, DIALOGUE, EXTEND, REFINE, DOLL, TACTICS,
+       MISS, TOTAL, INSTANT, LONI, TITLE, HEAL, JUDAS, PENALTY, RESUME, FORTUNA, PSHOP, PGRADE, QUICK, GROUPS };
 enum { ACTOR = 0x400000, STACK = 0x4FF000, STATE = 0x2FA000, GRADE = 0x1BADE0 };
 static TestGroup groups[GROUPS];
 static Overlays images;
 static uint8_t other[OVERLAY_LIMIT];
 
 static void load_patch(const char *dir) {
-    static char expected[32768];
+    static char expected[PATCH_LIMIT];
     size_t len = build_patch(&images, expected, sizeof expected);
     load_groups(dir, PATCH_NAME, expected, len, groups, GROUPS);
 }
 
 static unsigned apply(int g) {
-    return g == PRICES ? apply_group(&groups[g], SHOP, SHOP_SIZE, 2)
-                       : apply_group(&groups[g], BATTLE, BATTLE_SIZE, 4);
+    if(g==PRICES || g==PSHOP)return apply_group(&groups[g], SHOP, SHOP_SIZE, 2);
+    if(g>=POWER)return apply_group(&groups[g],0x100000,BATTLE+BATTLE_SIZE-0x100000,4);
+    return apply_group(&groups[g], BATTLE, BATTLE_SIZE, 4);
 }
 
 static void reset(void) {
     memset(ram, 0, sizeof ram);
+    memcpy(ram+ELF_BASE,images.elf,ELF_SIZE);
     memcpy(ram+SHOP, images.shop, SHOP_SIZE);
     memcpy(ram+BATTLE, images.battle, BATTLE_SIZE);
     memset(r, 0, sizeof r);
@@ -43,24 +47,53 @@ static void guards(void) {
         }
         CHECK(apply(g) > 0);
         CHECK(!apply(g));
+        if((g>=POWER && g<=CANCEL)||g==MISS||g==TOTAL||g==HEAL||g==PENALTY||g==FORTUNA){
+            memcpy(ram+BATTLE,images.battle,BATTLE_SIZE);
+            unsigned first=0;
+            while((groups[g].cmd[first].code>>24)==0xE0)first++;
+            while((groups[g].cmd[first].code>>24)!=0xE0)first++;
+            for(unsigned k=first;k<groups[g].count;k++){
+                Command c=groups[g].cmd[k];if((c.code>>24)!=0xE0)break;
+                ram[c.data]^=1;CHECK(!apply(g));ram[c.data]^=1;
+            }
+            CHECK(apply(g)>0 && !apply(g));
+        }
     }
     // Shorter overlays may leave a stale tail of the last overlay in RAM.
     for (unsigned i = 0x1A8E; i < 0x1AA0; i++) {
         reset();
         size_t n = read_member(i, other);
         memcpy(ram+SHOP, other, n);
-        CHECK(!apply(PRICES));
+        CHECK(!apply(PRICES) && !apply(PSHOP));
     }
     for (unsigned i = 1; i <= 2; i++) {
         reset();
         size_t n = read_scene(i, other, sizeof other);
         memcpy(ram+BATTLE, other, n);
-        for (int g = 1; g < GROUPS; g++) CHECK(!apply(g));
+        for (int g = 1; g <= OFF; g++) CHECK(!apply(g));
+        CHECK(!apply(DOLL) && !apply(TACTICS) && !apply(QUICK));
+        CHECK(!apply(JUDAS) && !apply(LONI) && !apply(PGRADE) && !apply(INSTANT));
+        CHECK(apply(MISS) && apply(TOTAL) && apply(HEAL) && apply(PENALTY) && apply(FORTUNA));
+        for (int g=POWER;g<=CANCEL;g++) {CHECK(apply(g));CHECK(!memcmp(ram+BATTLE,other,n));}
     }
     reset();
     for (int g = 0; g < OFF; g++) CHECK(apply(g));
     CHECK(!apply(OFF));
-    puts("OK: disc data, 8 groups, conditional skips, reloads and 20 alternate overlays");
+    for(int g=POWER;g<=HEAL;g++)CHECK(apply(g));
+    static Overlays target;
+    const Preset modes[]={BALANCED_DISC,PLUS_DISC,PSP_QOL_DISC};
+    for(unsigned k=0;k<COUNT(modes);k++){
+        if(k==1)CHECK(apply(JUDAS)&&apply(PENALTY)&&apply(RESUME)&&apply(FORTUNA));
+        if(k==2){
+            reset();for(int g=TITLE;g<=PGRADE;g++)CHECK(apply(g));
+            CHECK(!apply(VICTORY)&&!apply(PRICES));
+        }else CHECK(!apply(PSHOP)&&!apply(PGRADE));
+        patched_image(&images,&target,modes[k]);
+        CHECK(!memcmp(target.elf,ram+ELF_BASE,ELF_SIZE));
+        CHECK(!memcmp(target.shop,ram+SHOP,SHOP_SIZE));
+        CHECK(!memcmp(target.battle,ram+BATTLE,BATTLE_SIZE));
+    }
+    printf("OK: %u groups, conflicts, reloads and 20 alternate overlays; PNACH matches all 3 disc presets\n",GROUPS);
 }
 
 static void shop(void) {
@@ -114,15 +147,16 @@ static void victory(void) {
     const int inputs[] = {-5000,-201,-200,-101,-1,0,1,101,599,600,601,10000};
     const int balances[] = {0,48000,9999899};
     const int clears[] = {0,1,99};
-    for (int active = 0; active <= 1; active++) {
+    for (int active = 0; active <= 2; active++) {
         reset();
-        if (active) CHECK(apply(VICTORY));
+        if (active) CHECK(apply(active==1?VICTORY:PGRADE));
         for (int special = 0; special <= 1; special++) {
             for (unsigned i = 0; i < COUNT(inputs); i++) {
                 int capped = special ? clamp(inputs[i],-1000,6000) : clamp(inputs[i],-200,600);
                 for (unsigned c = 0; c < COUNT(clears); c++) {
                     int result = capped;
-                    if (active && !clears[c]) result = capped < 0 ? (capped-1)/2 : capped*3/2;
+                    if (active==1 && !clears[c]) result = capped < 0 ? (capped-1)/2 : capped*3/2;
+                    if(active==2 && capped<0)result=(capped-1)/2;
                     for (unsigned j = 0; j < COUNT(balances); j++) {
                         ram[0x1BA14D] = clears[c];
                         write32(GRADE, balances[j]);
@@ -261,10 +295,354 @@ static void actions(void) {
     puts("OK: action costs, guard gains, recovery timer, passive and normal-hit TP");
 }
 
+static void physical(void){
+    reset();CHECK(apply(POWER)&&apply(STUN));
+    const unsigned enemy=ACTOR+0x400,move=ACTOR+0x800;
+    r[S5]=ACTOR;r[S2]=enemy;r[23]=move;
+    for(int team=0;team<3;team++)for(int difficulty=0;difficulty<=5;difficulty++){
+        ram[ACTOR+0x14C]=team==1;ram[enemy+0x14C]=team!=2;
+        ram[0x1BE2E9]=difficulty;
+        for(unsigned def=12;def<1000;def+=97){
+            r[A3]=100;write16(ACTOR+0x188,320);write16(enemy+0x18A,def);
+            execute(0x2C4CA4,0x2C4CF8);
+            unsigned d=(!team && difficulty)?(13*def+8)/16:def;
+            CHECK(r[A0]==(team?32000:42000)/(d<25?50:d*2));
+        }
+        ram[move+11]=3;execute(0x2C4BF0,0x2C4C00); // stock magic path
+        r[S2]=ACTOR;r[S1]=enemy;r[20]=move;
+        for(int cls=0;cls<=3;cls++){
+            ram[move+11]=cls;ram[move+13]=24;r[S0]=2;r[V0]=1;r[S6]=1;
+            execute(0x2C6AD0,0x2C6AF8);
+            CHECK(u16(ram+enemy+0x152)==(!team && cls!=3?31:25));
+        }
+        r[S2]=enemy;
+    }
+    puts("OK: physical scaling across six difficulties, defense floor, teams, stagger and spell exclusions");
+}
+
+static void movement(void){
+    reset();CHECK(apply(RUN)&&apply(CANCEL)&&apply(EXTEND));
+    r[S0]=r[S1]=ACTOR;write32(ACTOR+0x21C,ACTOR+0x800);
+    ram[ACTOR+0x83C]=ram[ACTOR+0x83D]=64;write16(ACTOR+0x19E,256);
+    for(int enemy=0;enemy<2;enemy++)for(int direction=-1;direction<=1;direction+=2){
+        ram[ACTOR+0x14C]=enemy;ram[ACTOR+0xF0]=direction;
+        execute(0x2D0E8C,0x2D2E68);
+        CHECK((int16_t)u16(ram+ACTOR+16)==-direction*(enemy?64:76));
+        execute(0x2D0EF8,0x2D0F2C);
+        CHECK((int16_t)u16(ram+ACTOR+16)==direction*(enemy?64:76));
+    }
+    execute(0x2D21E0,0x2D2220);CHECK(u16(ram+ACTOR+0x152)==28);
+    for(unsigned target=0;target<32;target++)for(unsigned frame=0;frame<36;frame++){
+        ram[ACTOR+0x110]=target;ram[ACTOR+0x293]=frame;
+        bool allow=target && frame<=target && frame+4>=target;
+        execute(0x2CFFB4,allow?0x2CFFEC:0x2CFFD0);
+        if(allow)CHECK(r[A0]==ACTOR);
+    }
+    unsigned costs[]={18,100,50,20,10,18,32,26,8,8,16,80,24};
+    for(unsigned id=19;id<=31;id++)for(unsigned rank=1;rank<=4;rank++){
+        const uint8_t *p=images.elf+(0x1F3CC8-ELF_BASE);
+        while(p[0]!=id && p[0]!=255)p+=6;
+        CHECK(p[0]==id);r[A0]=ACTOR;r[A1]=id;r[A2]=rank;
+        execute(0x151238,0x110000);
+        CHECK(ram[ACTOR+1]==costs[id-19]-(rank-1)*p[2]);
+        CHECK(ram[ACTOR+3]==p[3]-(rank-1)*p[4]);
+    }
+    puts("OK: signed movement in both directions, backstep, 1,152 link checks and 52 melee enchant costs");
+    for(int quick=0;quick<=1;quick++){
+        reset();if(quick)CHECK(apply(QUICK));
+        r[S0]=ACTOR;r[S1]=14;r[S6]=0;
+        write16(ACTOR+0xD4,14);write16(ACTOR+0x152,0);
+        execute(0x2D15C8,0x2D1604);CHECK(u16(ram+ACTOR+0xD4)==14);
+        r[S6]=14;execute(0x2D15C8,0x2D15E4);
+        CHECK(u16(ram+ACTOR+0x152)==(quick?8:16) && u16(ram+ACTOR+0xD4)==11);
+    }
+    puts("OK: ordinary casting and optional 8-frame spell cancel recovery");
+}
+
+static void blaster(void){
+    reset();CHECK(apply(GAUGE));
+    unsigned enemy=ACTOR+0x400;r[S2]=enemy;r[S5]=ACTOR;
+    write32(enemy+0x160,100);
+    for(int i=1;i<=8;i++)for(int id=0;id<6;id++){
+        r[A0]=ACTOR;ram[ACTOR+0x149]=id;
+        write16(ACTOR+0x186,0);execute(0x2C51B0,0x2C51B8);
+        CHECK(u16(ram+ACTOR+0x186)==1+(i%4==0));
+        CHECK(!apply(GAUGE));
+    }
+    for(int press=0;press<=1;press++){
+        write16(enemy+0xD4,press?5:3);write16(enemy+0x152,28);
+        write16(enemy+0x186,0);write16(ACTOR+0x186,100);
+        write_float(ACTOR+0x174,50);
+        execute(0x2C51E0,0x2C5240);
+        CHECK(u16(ram+enemy+0x186)==(press?12:8));
+        CHECK(u16(ram+enemy+0x152)==(press?24:28));
+        CHECK(u16(ram+ACTOR+0x186)==98);
+    }
+    puts("OK: fractional gauge gain for six actors, Press Guard recovery, ordinary defense and attacker debit");
+}
+
+static void encounters(void){
+    reset();CHECK(apply(RATE));
+    const unsigned base=0x1B8278,steps=base+0x1ECC;
+    write32(base+0x1EC8,100000);write16(base+0x1EC0,1);
+    write16(base+0x2C68,5);ram[base+0x2D6D]=2;
+    for(unsigned mode=5;mode<=6;mode++)for(unsigned rate=0;rate<=2;rate++){
+        for(unsigned flags=0;flags<=24;flags+=8)for(unsigned bottle=0;bottle<=2;bottle++){
+            ram[base+0x1ED6]=flags;ram[base+0x1EB6]=bottle;write32(steps,0);
+            for(unsigned tick=0;tick<4;tick++){
+                write16(0x23C494,0x20C);write16(0x23C498,0);
+                execute(0x11DA78,0x100BD0);
+                r[V0]=mode;resume_execution(0x11DAC0,0x110000);
+            }
+            unsigned delta=mode==5?5:64;
+            if(bottle==1)delta=(delta+1)/2;
+            if(bottle==2)delta*=4;
+            CHECK(u32(ram+steps)==(flags||rate==2?0:rate?2*delta:4*delta));
+        }
+        write16(0x23C498,0x200);execute(0x11DAA4,0x11DAAC);
+        CHECK(ram[0x20FD30]==(rate+1)%3);
+        CHECK(!apply(RATE));
+    }
+    puts("OK: field/world encounter cycle, held chord, half-step carry, bottles and suppression flags");
+}
+
+static void fixes(void){
+    for(unsigned active=0;active<=1;active++){
+        reset();if(active)CHECK(apply(TITLE)&&apply(REFINE)&&apply(TACTICS));
+        for(unsigned i=0;i<13;i++){
+            r[T0]=active?ACTOR+0x1E08:ACTOR;r[T1]=ACTOR+4;r[A2]=ACTOR+8;r[A3]=0x215120+6*i;
+            write16(ACTOR,2);write16(ACTOR+4,14);ram[ACTOR+8]=120;
+            if(active)ram[ACTOR]=120;
+            execute(0x1545C8,0x15460C);CHECK(ram[ACTOR+8]==(active?127:132));
+            write16(ACTOR,12);write16(ACTOR+4,active?-15:2);ram[ACTOR+8]=8;
+            execute(0x1545C8,0x15460C);CHECK(!ram[ACTOR+8]);
+        }
+        if(active)for(unsigned id=1;id<=6;id++)for(unsigned t=1;t<160;t++){
+            r[S1]=ACTOR;r[S2]=id;r[19]=t;memset(ram+ACTOR+0x94,0x80,13);
+            memset(ram+STACK+0xAE,0,52);
+            for(unsigned j=0;j<4;j++){
+                const uint8_t *p=ram+0x1C34E8+16*t+4+2*j;
+                if(p[0]<13)write16(STACK+0xAE + 4*p[0],(int8_t)p[1]);
+            }
+            execute(0x1545A8,0x154624);
+            for(unsigned j=0;j<13;j++){
+                int x=ram[0x1BE3F8+(id-1)*512+j]+(int16_t)u16(ram+STACK+0xAE + j*4);
+                CHECK(ram[ACTOR+0x94+j]==clamp(x,0,127));
+            }
+        }
+        for(unsigned rank=1;rank<=8;rank++){
+            r[24]=STACK+1;write32(STACK,(rank<<8)|7);write32(STACK+4,0x04050203);
+            execute(0x1552C0,0x155310);
+            CHECK(ram[STACK+2]==7 && ram[STACK+3]==(active||rank==1?rank:rank-1));
+            CHECK(u32(ram+STACK+4)==0x04050203);
+        }
+        for(int side=-1;side<=1;side++){
+            r[12]=0x80000;r[A3]=0x102;r[S0]=ACTOR;r[20]=0x300000;
+            write32(ACTOR,ACTOR+100);write16(ACTOR+108,side);write16(STATE+0xCE,0);
+            execute(0x2DADC0,0x2DADE8);
+            CHECK(r[A3]==((!active && side>0)?0x80102:0x102));
+        }
+    }
+    CHECK(apply(DOLL));
+    for(int full=0;full<=1;full++)for(unsigned id=0;id<6;id++){
+        unsigned record=0x1B8278+564*id,slot=record+0x1CC;
+        memset(ram+0x1B94A4,full?0xA5:0,3072);
+        write32(ACTOR+0x4C,record+0x34);ram[ACTOR+0x149]=id;
+        write16(slot,432);write32(slot+2,0x02010104);
+        ram[slot-1]=ram[slot+6]=0x77;r[S0]=ACTOR;
+        execute(0x2E7E28,0x154658);
+        CHECK(!u16(ram+slot)&&!u32(ram+slot+2)&&ram[slot-1]==0x77&&ram[slot+6]==0x77);
+        CHECK(r[A1]==id+1 && r[A2]==0x200);
+        for(unsigned j=0;j<3072;j++)CHECK(ram[0x1B94A4+j]==(full?0xA5:0));
+        r[S1]=ACTOR;execute(0x2C5F5C,0x2C6024); // second KO cannot reuse it
+    }
+    puts("OK: title growth overflow, synthesis ranks, zone AI condition and single-use doll across six actors");
+}
+
+static void practice(void){
+    reset();CHECK(apply(HEAL)&&apply(MISS)&&apply(INSTANT));
+    const unsigned record=ACTOR+0x400,target=ACTOR+0x800,data=ACTOR+0xC00;
+    r[S0]=ACTOR;write32(ACTOR+0x224,record);write32(ACTOR+0x274,data);
+    write16(ACTOR+0x194,100);write16(ACTOR+0x198,100);
+    write32(ACTOR+0x48,target);write32(target+0x21C,data);
+    for(unsigned max=97;max<=104;max++)for(unsigned hp=0;hp<=max;hp++){
+        write32(target+0x160,hp);write32(data+0x18,max);write16(record+6,123);
+        execute(0x2D1AF4,0x2D1B20);
+        CHECK(u16(ram+record+6)==123+(4*hp<=3*max));
+    }
+    for(int team=0;team<2;team++)for(int hit=0;hit<2;hit++)for(int has=0;has<2;has++){
+        ram[ACTOR+0x14C]=team;ram[ACTOR+0x106]=hit;
+        write32(ACTOR+0x224,has?record:0);write16(record+6,9997);
+        for(unsigned pass=0;pass<2;pass++){
+            write_float(ACTOR+0x174,60);
+            execute(0x2D12B0,hit?0x2D1348:0x2D12D0);
+            CHECK(u16(ram+record+6)==9997+(!team && !hit && has));
+            CHECK(read_float(ACTOR+0x174)==(hit?60:52));
+        }
+    }
+    ram[ACTOR+0x14C]=0;r[S1]=ACTOR;r[V0]=1;
+    execute(0x2E4600,0x2E4610);CHECK(u16(ram+ACTOR+0x156)==1);
+    write16(record+0x198,432);write32(ACTOR+0x4C,record);
+    execute(0x2C5F5C,0x2C5F80);
+    write32(ACTOR+0x278,data);r[A0]=ACTOR;execute(0x2C8D88,0x2C8DB0);
+    write16(ACTOR+0x156,180);execute(0x2C5F5C,0x2C6020);
+    puts("OK: 812 healing thresholds, miss/hit separation, use cap, equipment and immediate Doll eligibility");
+}
+
+static void results(void){
+    reset();CHECK(apply(TOTAL)&&apply(PENALTY));
+    r[S2]=STATE;
+    for(unsigned balance=0;balance<=9999900;balance+=3333300)for(int l1=0;l1<2;l1++){
+        write16(0x23C494,l1?4:0);write32(GRADE,balance);
+        write16(STATE+0x38,-129);write32(STATE+0x34,-253);
+        execute(0x2EA160,0x190638);
+        CHECK(r[A3]==(l1?balance/100:1) && r[T0]==(l1?balance%100:29));
+        CHECK(r[A2]==(l1?0x301F08:0x301F00));
+        CHECK(u32(ram+GRADE)==balance && (int16_t)u16(ram+STATE+0x38)==-129);
+    }
+    r[S1]=STATE;r[19]=0x1B8278;
+    for(int loss=-500;loss<=20;loss++){
+        write32(STATE+0x34,loss);write32(GRADE,150);
+        execute(0x2E29A0,0x2E29C4);
+        CHECK(u32(ram+GRADE)==(unsigned)clamp(150+(loss<0?(loss-1)/2:0),0,150));
+    }
+    CHECK(apply(PSHOP));
+    const unsigned prices[]={100,500,3000,3000,2000,500,500,600,2,2,500,1000,50,500,
+                             200,500,10,10,10,500,1000,10,50,200};
+    for(unsigned k=0;k<COUNT(prices);k++){
+        unsigned row=0x29C428+k*12;
+        CHECK(u16(ram+row+8)==prices[k]);
+        CHECK(u16(ram+row+10)==u16(images.shop+(row-SHOP)+10));
+    }
+    puts("OK: L1 Grade display, negative awards and all 24 mapped PSP prices with PS2 flags intact");
+}
+
+static void finishers(void){
+    reset();CHECK(apply(LONI));
+    r[S2]=ACTOR;r[S6]=0x300000;write32(ACTOR+0x4C,ACTOR+0x400);
+    for(unsigned weapon=120;weapon<=262;weapon++)for(int kyle=0;kyle<=1;kyle++){
+        write16(ACTOR+0x574,weapon);ram[STATE+0x1C5]=kyle;ram[0x1BA14D]=1;r[A1]=STATE;
+        bool roll=kyle && weapon==216;
+        execute(0x2CED34,roll?0x2CED68:0x2CED88);
+        if(roll)CHECK(r[S5]==2);
+    }
+    for(int portable=0;portable<=1;portable++){
+        if(portable)CHECK(apply(JUDAS));
+        for(unsigned clears=0;clears<=99;clears++)for(int event=0;event<2;event++){
+            ram[0x1BA14D]=clears;write32(0x1CEF30,80000+event*1000);
+            unsigned wins=0;
+            for(unsigned roll=0;roll<10;roll++){
+                r[V0]=roll;
+                bool eligible=portable?clears>=1:clears>=2 && clears<=90;
+                bool win=event && eligible && !(roll%(portable?2:5));
+                execute(0x2CED98,win?0x2CEE14:0x2CEDE8);
+                wins+=win;
+            }
+            if(clears==2 && event)CHECK(wins==(portable?5:2));
+        }
+    }
+    puts("OK: Loni comedy trigger confined to deck brush with Kyle; Judas clear, story and probability gates");
+}
+
+static void boss_hp(void){
+    const unsigned packs[]={0x1FF4,0x1FFD,0x1FFF,0x2004};
+    for(unsigned i=0;i<COUNT(packs);i++){
+        reset();CHECK(apply(FORTUNA));
+        size_t size=read_member(packs[i],other);
+        unsigned off=u32(other+12),len=u32(other+16);
+        CHECK(size>=20 && u32(other)>=2 && off<size && len<=size-off);
+        unsigned decoded=unpack_type3(other+off,len,ram+ACTOR,OVERLAY_LIMIT);
+        CHECK(decoded>=0x90 && u16(ram+ACTOR)==0x4E45);
+        unsigned status=u32(ram+ACTOR+0x44);
+        CHECK(status<decoded-0x70);
+        unsigned hp=ACTOR+status+0x18,before=u32(ram+hp);
+        bool final=packs[i]==0x1FFF;
+        if(final)CHECK(before==200000 && status==0x920 && ram[hp-1]==120);
+        r[S0]=ACTOR;r[A0]=status;execute(0x2E8574,0x151298);
+        CHECK(r[A0]==ACTOR+status && r[RA]==0x2E857C);
+        CHECK(u32(ram+hp)==(final?150000:before));
+        r[A0]=status;execute(0x2E8574,0x151298);CHECK(u32(ram+hp)==(final?150000:before));
+    }
+    puts("OK: Fortuna 200000 -> 150000 base HP; three retail controls including a second 200000-HP enemy");
+}
+
+static void portable_table(const char *path){
+    static uint8_t boot[3466076];
+    FILE *f=fopen(path,"rb");
+    CHECK(f && fread(boot,1,sizeof boot,f)==sizeof boot && fgetc(f)==EOF);
+    fclose(f);
+    const unsigned map[]={0,1,2,3,4,5,7,8,9,10,6,12,14,15,18,19,20,21,22,24,25,23,26,27};
+    reset();CHECK(apply(PSHOP));
+    for(unsigned i=0;i<COUNT(map);i++){
+        const uint8_t *p=boot+0x26D2F8+12*map[i],*q=ram+0x29C428+12*i;
+        unsigned label=u32(p)+0xC0;
+        CHECK(label<sizeof boot-128 && u32(q)>=SHOP && u32(q)<SHOP+SHOP_SIZE-64);
+        const uint8_t *src=boot+label,*dst=ram+u32(q);
+        // PS2 embeds ASCII HP/160 while PSP uses the game's full-width glyphs.
+        for(unsigned n=0;n<64 && *dst;n++,dst++){
+            unsigned glyph=0;
+            if((i==7 || i==8) && n>=4 && n<(i==7?6:9))
+                glyph=*dst=='H'?0x5F:*dst=='P'?0x67:0x4D+*dst-'0';
+            if(glyph){CHECK(src[0]==0x99 && src[1]==glyph);src+=2;}
+            else if(*src++!=*dst)fail("PSP label mismatch in shop row %u",i);
+        }
+        CHECK(!*src && !*dst);
+        CHECK(u16(p+8)==u16(q+8) && u16(p+10)==u16(q+10));
+    }
+    puts("OK: 24 PS2 options matched to PSP BOOT.BIN by label, price and exclusion flag");
+}
+
+static void suspend_test(const char *path){
+    enum { BUFFER=0x350000, LENGTH=0x3FD88, CRC=LENGTH-8 };
+    static uint8_t slot[LENGTH];
+    if(path){
+        FILE *f=fopen(path,"rb");
+        CHECK(f && fread(slot,1,LENGTH,f)==LENGTH && fgetc(f)==EOF);
+        fclose(f);CHECK(!memcmp(slot,"ToD2resm",8));
+    }else memcpy(slot,"ToD2resm",8);
+    reset();
+    r[RA]=0x110000;run_instructions(0x143A38,0x110000,100000);
+    memcpy(ram+BUFFER,slot,LENGTH);write32(BUFFER+CRC,0);
+    r[A0]=BUFFER;r[A1]=LENGTH;r[RA]=0x110000;
+    run_instructions(0x143978,0x110000,12000000);
+    uint32_t crc=r[V0];
+    if(path)CHECK(crc==u32(slot+CRC));else memcpy(slot+CRC,&crc,4);
+    write32(0x26A8C8,BUFFER);write32(0x1EBE94,ACTOR);
+    for(int patched=0;patched<=1;patched++){
+        if(patched)CHECK(apply(RESUME));
+        for(int corrupt=0;corrupt<=1;corrupt++){
+            memcpy(ram+BUFFER,slot,LENGTH);ram[BUFFER+0x400]^=corrupt;
+            r[30]=STACK;memset(ram+STACK,0,32);write32(ACTOR,0x27D8);
+            ram[ACTOR+13]=1;ram[ACTOR+14]=0;
+            run_instructions(0x13F990,0x13FAE0,12000000);
+            if(corrupt)CHECK(ram[ACTOR+14]==4 && u32(ram+STACK+8)==1);
+            else if(patched)CHECK(!u32(ram+ACTOR) && !ram[ACTOR+13] && ram[ACTOR+14]==1);
+            else CHECK(u32(ram+ACTOR)==0x283C && u32(ram+STACK+4)==1);
+        }
+    }
+    printf("OK: %s 261,512-byte suspend slot, retail CRC, retention and corrupt-slot rejection\n",path?"supplied":"synthetic");
+}
+
+static void messages(void){
+    reset();CHECK(apply(DIALOGUE));r[S0]=ACTOR;
+    for(int flags=0;flags<=4;flags+=4)for(unsigned pad=0;pad<=0xFF;pad++){
+        write32(ACTOR+4,flags);write16(0x23C45C,pad);
+        write16(ACTOR+0x100,7);write16(ACTOR+0x106,30);
+        execute(0x111414,0x111434);
+        CHECK(u16(ram+ACTOR+0x100)==(!flags && (pad&2)?10:8));
+        write16(ACTOR+0x100,7);write16(ACTOR+0x102,4);
+        bool fast=!flags && (pad&0x42);
+        execute(0x1119FC,fast?0x111898:0x111A50);
+        CHECK(u16(ram+ACTOR+0x102)==(fast?4:3));
+    }
+    puts("OK: dialogue reveal, automatic wait timer and locked text with 256 button masks");
+}
+
 int main(int argc, char **argv) {
     read_disc(argc > 1 ? argv[1] : DEFAULT_INPUT, &images);
     load_patch(argc > 2 ? argv[2] : DEFAULT_OUTPUT);
     guards();
+    boss_hp();
     close_disc();
     shop();
     counter();
@@ -272,5 +650,9 @@ int main(int argc, char **argv) {
     zones();
     rewards();
     actions();
+    physical();movement();blaster();encounters();fixes();messages();
+    practice();results();finishers();
+    if(argc>=4)portable_table(argv[3]);
+    suspend_test(argc>=5?argv[4]:NULL);
     return 0;
 }
