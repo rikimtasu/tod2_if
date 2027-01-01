@@ -5,10 +5,13 @@ static void usage(void) {
          "  tod2-save                         Open the desktop editor\n"
          "  tod2-save <slot>                  Open a file or slot folder in the editor\n"
          "  tod2-save inspect <slot>          Validate and print the save\n"
+         "  tod2-save details <slot> <ID>     Stats, equipment and arte records for ID 1..6\n"
          "  tod2-save compare <a> <b>         Compare two saves\n"
          "  tod2-save edit <slot> <new-file> --grade 3200.00 [--clears 2]\n"
          "  Regular saves also accept --party 3,1 --gald 1000 --lens 50.\n"
-         "  Options are independent. Output must be a new file.");
+         "  --preset melee|casters|guard|low-tp (can be repeated)\n"
+         "  --hp ID:value --tp ID:value --sbm ID:value --uses ID:arteID:count\n"
+         "  Options apply in order. Output must be a new file.");
 }
 
 static int error(const char *message) {
@@ -28,15 +31,43 @@ static void inspect(const Save *s) {
            v.grade % 100, v.grade / 100, v.clears, v.gald, v.lens);
     printf("Playtime %u:%02u:%02u | Battles %u | Stored party %s (%s)\n", secs / 3600, secs / 60 % 60,
            secs % 60, u32(s->bytes + BATTLES), names, order);
-    puts("ID  Character   Level     Current/max HP       EXP");
+    puts("ID  Character   Level     Current/max HP       EXP      TP     SBM");
     for (unsigned i = 0; i < MEMBERS; i++) {
         const uint8_t *a = actor(s, i);
         if (!a[0]) continue;
-        printf("%2u  %-10s  %3u        %5u / %-5u  %9u\n", i + 1, character[i + 1], (unsigned)a[0x3C],
-               (unsigned)u16(a + 0x3E), (unsigned)u16(a + 0x42), u32(a + 0x34));
+        printf("%2u  %-10s  %3u        %5u / %-5u  %9u  %6.2f   %4u\n", i + 1, character[i + 1],
+               (unsigned)a[0x3C], (unsigned)u16(a + HP_OFFSET), (unsigned)u16(a + MAX_HP_OFFSET),
+               u32(a + 0x34), v.members[i].tp, v.members[i].gauge);
     }
     if (clear_save(s))
         puts("New Game+ resets party and wallet. Only Grade and clears are editable here.");
+}
+
+static int details(const Save *s, const char *id) {
+    if (id[0] < '1' || id[0] > '6' || id[1]) return error("Choose a character ID between 1 and 6.");
+    unsigned i = id[0] - '1';
+    if (!actor(s, i)[0]) return error("No character record for this ID.");
+    Values v = save_values(s);
+    const Combat *c = &v.members[i];
+    char line[240];
+    printf("%s | Level %u | HP %u/%u | TP %.2f | Spirit Blaster %u\n", character[i + 1],
+           actor(s, i)[0x3C], c->hp, u16(actor(s, i) + MAX_HP_OFFSET), c->tp, c->gauge);
+    stat_summary(s, i, line, sizeof line);
+    puts(line);
+    puts("Equipment: position, item ID, two slot ID:level pairs (0 = empty)");
+    for (unsigned k = 0; k < EQUIPMENT; k++) {
+        gear_summary(s, i, k, line, sizeof line);
+        puts(line);
+    }
+    puts("ID   Type   Learned  Uses   Enchant pairs  Flags  Technique");
+    for (unsigned j = 0; j < ARTES; j++) {
+        const uint8_t *a = arte_record(s, i, j);
+        if (!a[0]) continue;
+        printf("%3u  %-6s %-7s %5u   %2u:%u   %2u:%u     %02X    %s\n", a[0],
+               a[1] & 8 ? "Spell" : "Arte", a[1] & 1 ? "yes" : "no", c->uses[j], a[2], a[3], a[4], a[5],
+               a[1], technique_name(a[0]));
+    }
+    return 0;
 }
 
 static void compare(const Save *a, const Save *b) {
@@ -71,16 +102,19 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc == 3 && !strcmp(argv[1], "--ui-test")) return save_gui(argv[2], true);
-    bool edit = !strcmp(argv[1], "edit"), diff = !strcmp(argv[1], "compare"),
-         info = !strcmp(argv[1], "inspect");
-    if (!edit && !diff && !info && argc == 2 && argv[1][0] != '-') return save_gui(argv[1], false);
-    if (!(edit && argc >= 6 && argc % 2 == 0) && !(diff && argc == 4) && !(info && argc == 3)) {
+    bool detail = !strcmp(argv[1], "details"), edit = !strcmp(argv[1], "edit"),
+         diff = !strcmp(argv[1], "compare"), info = !strcmp(argv[1], "inspect");
+    if (!detail && !edit && !diff && !info && argc == 2 && argv[1][0] != '-')
+        return save_gui(argv[1], false);
+    if (!(edit && argc >= 6 && argc % 2 == 0) && !((diff || detail) && argc == 4) &&
+        !(info && argc == 3)) {
         usage();
         return 1;
     }
     Save src, out;
     const char *err = read_save(argv[2], &src);
     if (err) return error(err);
+    if (detail) return details(&src, argv[3]);
     if (info) {
         inspect(&src);
         return 0;
@@ -94,7 +128,7 @@ int main(int argc, char **argv) {
     Values v = save_values(&src);
     for (int i = 4; i < argc; i += 2) {
         if (strncmp(argv[i], "--", 2)) return error("Expected an option beginning with --");
-        err = set_value(&v, argv[i] + 2, argv[i + 1]);
+        err = set_combat(&src, &v, argv[i] + 2, argv[i + 1]);
         if (err) return error(err);
     }
     err = edit_save(&src, &v, &out);

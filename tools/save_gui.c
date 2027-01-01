@@ -91,11 +91,25 @@ enum {
     NOTICE,
     STATUS,
     SPENDABLE,
+    MELEE,
+    CASTERS,
+    GUARD_TEST,
+    RECOVERY_TEST,
+    WHO,
+    HP_BOX,
+    TP_BOX,
+    GAUGE_BOX,
+    STATS,
+    GEAR,
+    ARTE_LIST,
+    USES_BOX,
+    ARTE_INFO,
     ROW = 100,
     BUTTON = 0x80,
     EDIT = 0x81,
     LABEL = 0x82,
     LIST = 0x83,
+    COMBO = 0x85,
     TAB = 0x10000,
     BORDER = 0x800000,
     GROUPBOX = 7,
@@ -106,7 +120,11 @@ enum {
     LB_ADDSTRING = 0x180,
     LB_RESETCONTENT = 0x184,
     LB_SETCURSEL = 0x186,
-    LB_GETCURSEL = 0x188
+    LB_GETCURSEL = 0x188,
+    CB_ADDSTRING = 0x143,
+    CB_GETCURSEL = 0x147,
+    CB_RESETCONTENT = 0x14B,
+    CB_SETCURSEL = 0x14E
 };
 
 // DLGTEMPLATE and DLGITEMTEMPLATE use 16-bit units with DWORD alignment.
@@ -155,8 +173,8 @@ static void make_layout(void) {
     word(0);
     word(0);
     word(0);
-    word(406);
-    word(347);
+    word(624);
+    word(375);
     word(0);
     word(0);
     label("Tales of Destiny 2  |  Save editor");
@@ -177,20 +195,20 @@ static void make_layout(void) {
     button(STOCK_COST, "Original: 15,000", 145, 91, 116);
     button(MAXIMUM, "Maximum: 99,999", 268, 91, 116);
 
-    control(0, BUTTON, GROUPBOX, "Character records", 12, 126, 223, 121);
+    control(0, BUTTON, GROUPBOX, "Choose a character", 12, 126, 223, 121);
     line(0, "Character", 22, 141, 66);
     line(0, "Lv.", 98, 141, 23);
     line(0, "HP / Max", 124, 141, 57);
     line(0, "EXP", 188, 141, 34);
     for (unsigned i = 0; i < MEMBERS; i++) {
         unsigned y = 157 + 14 * i, id = ROW + i * 4;
-        line(id, character[i + 1], 22, y, 72);
+        control(id, BUTTON, TAB, character[i + 1], 22, y - 2, 65, 13);
         line(id + 1, "-", 98, y, 23);
         line(id + 2, "-", 124, y, 61);
         line(id + 3, "-", 188, y, 43);
     }
-    control(0, BUTTON, GROUPBOX, "Stored party order", 243, 126, 151, 121);
-    control(PARTY_LIST, LIST, TAB | BORDER | 0x100 | 1, "", 253, 141, 131, 73);
+    control(0, BUTTON, GROUPBOX, "Party order", 243, 126, 151, 121);
+    control(PARTY_LIST, LIST, TAB | BORDER | 0x100 | 0x200000 | 1, "", 253, 141, 131, 73);
     button(UP, "Move &up", 253, 220, 63);
     button(DOWN, "Move &down", 321, 220, 63);
     line(0, "Gald", 14, 258, 29);
@@ -198,10 +216,33 @@ static void make_layout(void) {
     line(0, "Lens", 124, 258, 30);
     control(LENS_BOX, EDIT, TAB | BORDER | 0x80, "", 153, 255, 42, 15);
     line(STATUS, "", 210, 258, 184);
+    control(0, BUTTON, GROUPBOX, "Test presets   /   Formation or resources for the first four", 12, 277,
+            382, 41);
+    button(MELEE, "Melee party", 22, 292, 83);
+    button(CASTERS, "Caster party", 111, 292, 83);
+    button(GUARD_TEST, "991 gauge", 200, 292, 83);
+    button(RECOVERY_TEST, "10 TP", 289, 292, 95);
     control(NOTICE, LABEL, 0x80, "Exports always use a new file. Keep your original slot as a backup.",
-            13, 280, 380, 27);
-    button(RESET, "&Reset edits", 12, 318, 78);
-    button(EXPORT, "&Export copy...", 272, 318, 122);
+            13, 326, 380, 32);
+
+    control(WHO, BUTTON, GROUPBOX, "Combat setup", 405, 6, 207, 112);
+    line(0, "HP", 415, 20, 44);
+    line(0, "TP", 476, 20, 44);
+    line(0, "SB gauge", 537, 20, 58);
+    control(HP_BOX, EDIT, TAB | BORDER | 0x80, "", 415, 32, 54, 15);
+    control(TP_BOX, EDIT, TAB | BORDER | 0x80, "", 476, 32, 54, 15);
+    control(GAUGE_BOX, EDIT, TAB | BORDER | 0x80, "", 537, 32, 65, 15);
+    control(STATS, LABEL, 0x80, "", 415, 54, 190, 61);
+    control(0, BUTTON, GROUPBOX, "Equipment   /   Item ID and slots (ID:level)", 405, 123, 207, 106);
+    control(GEAR, LABEL, 0x80, "", 415, 138, 190, 87);
+    control(0, BUTTON, GROUPBOX, "Artes and spells", 405, 234, 207, 84);
+    line(0, "Technique", 415, 248, 112);
+    line(0, "Uses", 548, 248, 50);
+    control(ARTE_LIST, COMBO, TAB | 0x200000 | 3, "", 415, 261, 124, 123);
+    control(USES_BOX, EDIT, TAB | BORDER | 0x80, "", 548, 261, 54, 15);
+    control(ARTE_INFO, LABEL, 0x80, "", 415, 284, 188, 30);
+    button(RESET, "&Reset edits", 405, 337, 86);
+    button(EXPORT, "&Export copy...", 498, 337, 114);
 }
 
 static Save original;
@@ -209,6 +250,9 @@ static Values pending;
 static bool loaded, testing;
 static const char *initial_path;
 static Window window;
+static unsigned current, row_count, rows[ARTES];
+static int selected_arte;
+static bool filling, changed[4];
 
 static void text(int id, const char *fmt, ...) {
     char buf[320];
@@ -228,7 +272,10 @@ static void show_party(unsigned selected) {
     list(LB_RESETCONTENT, 0, NULL);
     for (unsigned i = 0; i < MEMBERS && pending.party[i]; i++) {
         char row[64];
-        snprintf(row, sizeof row, "%u.   %s", i + 1, character[pending.party[i]]);
+        snprintf(row, sizeof row, "%u.   %-10s   %s", i + 1, character[pending.party[i]],
+                 clear_save(&original) ? ""
+                 : i < ACTIVE          ? "Active"
+                                       : "Reserve");
         list(LB_ADDSTRING, 0, row);
     }
     list(LB_SETCURSEL, selected, NULL);
@@ -243,6 +290,108 @@ static void move_member(int step) {
     pending.party[j] = pending.party[i];
     pending.party[i] = old;
     show_party(j);
+    text(STATUS, "Party order edited in memory");
+}
+
+static void warn(const char *msg);
+
+static void select_arte(int selected) {
+    selected_arte = selected;
+    filling = true;
+    if (selected < 0 || (unsigned)selected >= row_count) {
+        enabled(USES_BOX, false);
+        text(USES_BOX, "");
+        text(ARTE_INFO, "No techniques recorded");
+    } else {
+        unsigned slot = rows[selected];
+        const uint8_t *a = arte_record(&original, current, slot);
+        text(USES_BOX, "%u", pending.members[current].uses[slot]);
+        text(ARTE_INFO, "%s   /   Enchants (ID:level)\r\n%u:%u      %u:%u",
+             a[1] & 1 ? "Learned" : "Locked", a[2], a[3], a[4], a[5]);
+        enabled(USES_BOX, !clear_save(&original) && recruited(&original, current) && (a[1] & 1));
+    }
+    filling = false;
+    changed[3] = false;
+}
+
+static void show_member(unsigned i) {
+    current = i;
+    const Combat *c = &pending.members[i];
+    const uint8_t *a = actor(&original, i);
+    bool can_edit = !clear_save(&original) && recruited(&original, i);
+    filling = true;
+    text(WHO, "%s   /   %s", character[i + 1], can_edit ? "Combat setup" : "Read only");
+    text(HP_BOX, "%u", c->hp);
+    if (c->tp >= 0 && c->tp <= 100 && c->tp == (unsigned)c->tp)
+        text(TP_BOX, "%.0f", c->tp);
+    else
+        text(TP_BOX, "%.2f", c->tp);
+    text(GAUGE_BOX, "%u", c->gauge);
+    enabled(HP_BOX, can_edit && u16(a + HP_OFFSET) > 0);
+    enabled(TP_BOX, can_edit);
+    enabled(GAUGE_BOX, can_edit);
+    char stats[240], gear[320] = {0};
+    stat_summary(&original, i, stats, sizeof stats);
+    text(STATS, "%s", stats);
+    for (unsigned j = 0; j < EQUIPMENT; j++) {
+        if (j) strcat(gear, "\r\n");
+        size_t used = strlen(gear);
+        gear_summary(&original, i, j, gear + used, sizeof gear - used);
+    }
+    text(GEAR, "%s", gear);
+    SendDlgItemMessageA(window, ARTE_LIST, CB_RESETCONTENT, 0, 0);
+    row_count = 0;
+    for (unsigned j = 0; j < ARTES; j++) {
+        const uint8_t *tech = arte_record(&original, i, j);
+        if (!tech[0]) continue;
+        char name[48];
+        snprintf(name, sizeof name, "%u - %s", tech[0], technique_name(tech[0]));
+        rows[row_count++] = j;
+        SendDlgItemMessageA(window, ARTE_LIST, CB_ADDSTRING, 0, (intptr_t)name);
+    }
+    enabled(ARTE_LIST, row_count > 0);
+    SendDlgItemMessageA(window, ARTE_LIST, CB_SETCURSEL, 0, 0);
+    memset(changed, 0, sizeof changed);
+    select_arte(row_count ? 0 : -1);
+}
+
+// Only parse changed controls. A rounded display must not overwrite fractional TP.
+static const char *store_member(void) {
+    const int controls[] = {HP_BOX, TP_BOX, GAUGE_BOX, USES_BOX};
+    const char *fields[] = {"hp", "tp", "sbm", "uses"};
+    Values v = pending;
+    for (unsigned k = 0; k < COUNT(controls); k++) {
+        if (!changed[k]) continue;
+        char buf[64], arg[96];
+        GetDlgItemTextA(window, controls[k], buf, sizeof buf);
+        if (k == 3) {
+            if (selected_arte < 0 || (unsigned)selected_arte >= row_count)
+                return "Select an arte or spell.";
+            unsigned id = arte_record(&original, current, rows[selected_arte])[0];
+            snprintf(arg, sizeof arg, "%u:%u:%s", current + 1, id, buf);
+        } else
+            snprintf(arg, sizeof arg, "%u:%s", current + 1, buf);
+        const char *err = set_combat(&original, &v, fields[k], arg);
+        if (err) return err;
+    }
+    pending = v;
+    text(ROW + current * 4 + 2, "%u / %u", v.members[current].hp,
+         u16(actor(&original, current) + MAX_HP_OFFSET));
+    memset(changed, 0, sizeof changed);
+    return NULL;
+}
+
+static void preset(unsigned id) {
+    const char *names[] = {"melee", "casters", "guard", "low-tp"};
+    const char *err = store_member();
+    if (!err) err = apply_preset(&original, &pending, names[id - MELEE]);
+    if (err) {
+        warn(err);
+        return;
+    }
+    show_party(0);
+    show_member(pending.party[0] - 1);
+    text(STATUS, "Preset applied in memory");
 }
 
 static const char *parse_box(int id, const char *name, Values *v) {
@@ -252,8 +401,10 @@ static const char *parse_box(int id, const char *name, Values *v) {
 }
 
 static const char *prepare(Save *out) {
+    const char *err = store_member();
+    if (err) return err;
     Values v = pending;
-    const char *err = parse_box(GRADE_BOX, "grade", &v);
+    err = parse_box(GRADE_BOX, "grade", &v);
     if (!err) err = parse_box(CLEAR_BOX, "clears", &v);
     if (!err) err = parse_box(GALD_BOX, "gald", &v);
     if (!err) err = parse_box(LENS_BOX, "lens", &v);
@@ -264,8 +415,21 @@ static void populate(void) {
     bool clear = loaded && clear_save(&original);
     for (unsigned id = GRADE_BOX; id <= EXPORT; id++)
         enabled(id, loaded);
+    for (unsigned id = MELEE; id <= RECOVERY_TEST; id++)
+        enabled(id, loaded && !clear);
+    for (unsigned i = 0; i < MEMBERS; i++)
+        enabled(ROW + 4 * i, loaded && actor(&original, i)[0]);
+    if (!loaded) {
+        enabled(HP_BOX, false);
+        enabled(TP_BOX, false);
+        enabled(GAUGE_BOX, false);
+        enabled(ARTE_LIST, false);
+        enabled(USES_BOX, false);
+    }
     if (!loaded) return;
     pending = save_values(&original);
+    enabled(MELEE, !clear && pending.party[5]);
+    enabled(CASTERS, !clear && pending.party[5]);
     enabled(CLEAR_BOX, pending.clears != 0);
     enabled(GALD_BOX, !clear);
     enabled(LENS_BOX, !clear);
@@ -293,12 +457,13 @@ static void populate(void) {
         text(id + 3, "%u", u32(a + 0x34));
     }
     show_party(0);
+    show_member(pending.party[0] - 1);
     text(STATUS, "Both save checks passed");
     text(NOTICE, "%s",
          clear ? "New Game+ rebuilds the party and wallet. Edit Grade and clear count here. Use a "
                  "regular save to reorder the party."
-               : "Move existing members only. Party and wallet edits are experimental. Test the "
-                 "exported copy on a separate card.");
+               : "Click a name to edit HP, TP, Spirit Blaster gauge or learned technique uses. "
+                 "Presets stack. Test exports on a separate card.");
 }
 
 static const char *load(const char *path) {
@@ -363,6 +528,8 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
         window = h;
         for (int id = GRADE_BOX; id <= LENS_BOX; id++)
             SendDlgItemMessageA(h, id, 0xC5, 24, 0);
+        for (int id = HP_BOX; id <= USES_BOX; id++)
+            if (id <= GAUGE_BOX || id == USES_BOX) SendDlgItemMessageA(h, id, 0xC5, 16, 0);
         populate();
         const char *err = initial_path ? load(initial_path) : NULL;
         if (testing) {
@@ -376,11 +543,39 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
                 populate();
                 if (!err && (prepare(&copy) || memcmp(&copy, &original, sizeof copy)))
                     err = "GUI reset failed";
+                if (!err && !clear_save(&original) && pending.party[5]) {
+                    preset(CASTERS);
+                    preset(GUARD_TEST);
+                    preset(RECOVERY_TEST);
+                    if (current != 1 || pending.party[1] != 6 || pending.members[current].gauge != 991 ||
+                        pending.members[current].tp != 10)
+                        err = "GUI test presets failed";
+                    show_member(0);
+                    text(GAUGE_BOX, "413");
+                    text(TP_BOX, "37");
+                    bool test_usage = selected_arte == 0 && IsWindowEnabled(GetDlgItem(h, USES_BOX));
+                    unsigned slot = rows[0];
+                    if (test_usage) text(USES_BOX, "400");
+                    if (!err) err = store_member();
+                    show_member(5);
+                    if (!err) err = prepare(&copy);
+                    if (!err) {
+                        Values result = save_values(&copy);
+                        if (result.members[0].tp != 37 || result.members[0].gauge != 413 ||
+                            (test_usage && result.members[0].uses[slot] != 400) ||
+                            result.members[5].tp != 10)
+                            err = "Member edits did not survive character switching";
+                    }
+                    populate();
+                    if (!err && (prepare(&copy) || memcmp(&copy, &original, sizeof copy)))
+                        err = "GUI combat reset failed";
+                }
             }
             if (err)
                 fprintf(stderr, "UI check: %s\n", err);
             else
-                puts("OK: native dialog, edit controls, save-type restrictions, reset and preview");
+                puts("OK: native dialog, available combat controls, save-type restrictions, reset and "
+                     "preview");
             EndDialog(h, err ? 1 : 0);
         } else if (err)
             warn(err);
@@ -392,6 +587,34 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
     }
     if (msg != WM_COMMAND) return 0;
     unsigned id = wp & 0xFFFF, event = wp >> 16;
+    if (loaded && !filling) {
+        if (event == EN_CHANGE) {
+            if (id >= HP_BOX && id <= GAUGE_BOX) changed[id - HP_BOX] = true;
+            if (id == USES_BOX) changed[3] = true;
+        }
+        if (id == ARTE_LIST && event == 1) {
+            int row = (int)SendDlgItemMessageA(h, ARTE_LIST, CB_GETCURSEL, 0, 0);
+            const char *err = store_member();
+            if (err) {
+                SendDlgItemMessageA(h, ARTE_LIST, CB_SETCURSEL, selected_arte, 0);
+                warn(err);
+            } else
+                select_arte(row);
+            return 1;
+        }
+        if (!event && id >= ROW && id < ROW + MEMBERS * 4 && (id - ROW) % 4 == 0) {
+            const char *err = store_member();
+            if (err)
+                warn(err);
+            else
+                show_member((id - ROW) / 4);
+            return 1;
+        }
+        if (!event && id >= MELEE && id <= RECOVERY_TEST) {
+            preset(id);
+            return 1;
+        }
+    }
     if (id == GRADE_BOX && event == EN_CHANGE) {
         Values v = pending;
         if (parse_box(GRADE_BOX, "grade", &v))
@@ -399,7 +622,7 @@ static intptr_t dialog(Window h, unsigned msg, uintptr_t wp, intptr_t lp) {
         else
             text(SPENDABLE, "Whole Grade available: %u", v.grade / 100);
     }
-    if (event == EN_CHANGE && loaded) text(STATUS, "Edits in memory only");
+    if (event == EN_CHANGE && loaded && !filling) text(STATUS, "Edits in memory only");
     if (event) return 0;
     switch (id) {
     case 2:

@@ -8,7 +8,7 @@
 
 **Optional developer menu:** [Field Debug PNACH](developer/SLPS-25172_A86BA5E4-FieldDebug.pnach) enables the original map selector and an experimental party character viewer. Read the [controls and save precautions](PS2_Field_Debug.md) before use. The regular patch works independently.
 
-**Save editor:** `build.cmd editor` builds the [Windows save editor](Save_Editor.md) for extracted version 9 slots. Prepare Grade Shop test balances, inspect six character records and compare two saves. The editor exports to new files only and runs without a disc.
+**Save editor:** `build.cmd editor` builds the [Windows save editor](Save_Editor.md) for extracted version 9 slots. Prepare Grade Shop balances, switch battle formations, set HP, TP, Spirit Blaster gauge and learned technique counts, or compare two saves. The editor exports to new files only and runs without a disc.
 
 ## Try the patch
 

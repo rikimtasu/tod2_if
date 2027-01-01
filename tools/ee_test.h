@@ -101,12 +101,22 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
             break;
         case 32: r[t] = (int8_t)ram[addr]; break;
         case 33: r[t] = (int16_t)u16(ram+addr); break;
+        case 34: // LWL/LWR and SWL/SWR merge opposite ends of a little-endian word.
+            memcpy((uint8_t *)&b + 3-(addr&3), ram+(addr&~3u), (addr&3)+1);
+            r[t]=b;
+            break;
         case 35: r[t] = u32(ram+addr); break;
         case 36: r[t] = ram[addr]; break;
         case 37: r[t] = u16(ram+addr); break;
+        case 38:
+            memcpy(&b,ram+addr,4-(addr&3));
+            r[t]=b;
+            break;
         case 40: ram[addr] = b; break;
         case 41: write16(addr, b); break;
+        case 42: memcpy(ram+(addr&~3u),(uint8_t *)&b + 3-(addr&3),(addr&3)+1); break;
         case 43: write32(addr, b); break;
+        case 46: memcpy(ram+addr,&b,4-(addr&3)); break;
         case 49: fp[t].bits = u32(ram+addr); break;
         case 55: memcpy(&r[t], ram+addr, 8); break;
         case 57: write32(addr, fp[t].bits); break;
