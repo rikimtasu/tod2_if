@@ -1,4 +1,5 @@
 #include "balance.h"
+#include "ai.h"
 #include "qol.h"
 #include "field.h"
 #include <stdarg.h>
@@ -189,6 +190,8 @@ static size_t generate(const Overlays *images, char *text, size_t capacity, Over
     section(&out,boot,"Refining","Keep the inherited rank when synthesis supplies a missing secondary candidate.",refine,COUNT(refine));
     section(&out,battle,"Rebirth Doll","Consume the equipped doll without touching spare items.",doll,COUNT(doll));
     section(&out,battle,"Zone tactics","Use the front-side result for enemy AI target-position condition 0x80000.",tactics,COUNT(tactics));
+    section(&out,battle,"Teammate AI","Prioritize group healing for two or more wounded allies, try revival if healing fails, and react sooner at 80+ SP.",teammate_ai,COUNT(teammate_ai));
+    section(&out,battle,"Enemy and boss AI","On even rolls, prefer an affordable attack in reach from the same rule. Preserve reactions and one-shot moves.",opponent_ai,COUNT(opponent_ai));
     HOOK("Missed arte credit","Earn one use on the missed arte recovery path.",MISS_FN,miss,0);
     HOOK("Grade balance","Hold L1 on the victory results page to see total Grade.",TOTAL_FN,total,0);
     section(&out,battle,"Immediate equipment","Apply equipment slot effects and Rebirth Doll as soon as the battle menu closes.",gear_delay,COUNT(gear_delay));

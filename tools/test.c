@@ -2,7 +2,7 @@
 
 enum { PRICES, VICTORY, ECONOMY, CRITICAL, KILL, TP, BALANCED, OFF,
        POWER, STUN, RUN, GAUGE, CANCEL, RATE, DIALOGUE, EXTEND, REFINE, DOLL, TACTICS,
-       MISS, TOTAL, INSTANT, LONI, PRAYER, SKIT, TITLE, HEAL, JUDAS, PENALTY, RESUME, FORTUNA,
+       TEAMMATE_AI, OPPONENT_AI, MISS, TOTAL, INSTANT, LONI, PRAYER, SKIT, TITLE, HEAL, JUDAS, PENALTY, RESUME, FORTUNA,
        RESTAURANTS, BARBATOS, INTERVALS, PSHOP, PGRADE, QUICK, AIRSHIP, GROUPS };
 enum { ACTOR = 0x400000, STACK = 0x4FF000, STATE = 0x2FA000, GRADE = 0x1BADE0 };
 static TestGroup groups[GROUPS];
@@ -76,6 +76,7 @@ static void guards(void) {
         if(i==1)CHECK(!apply(AIRSHIP));
         for (int g = 1; g <= OFF; g++) CHECK(!apply(g));
         CHECK(!apply(DOLL) && !apply(TACTICS) && !apply(QUICK));
+        CHECK(!apply(TEAMMATE_AI) && !apply(OPPONENT_AI));
         CHECK(!apply(JUDAS) && !apply(LONI) && !apply(PGRADE) && !apply(INSTANT));
         CHECK(apply(MISS) && apply(TOTAL) && apply(HEAL) && apply(PENALTY) && apply(FORTUNA) && apply(PRAYER) && apply(BARBATOS));
         for (int g=POWER;g<=CANCEL;g++) {CHECK(apply(g));CHECK(!memcmp(ram+BATTLE,other,n));}
@@ -414,9 +415,37 @@ static void encounters(void){
     puts("OK: field/world encounter cycle, held chord, half-step carry, bottles and suppression flags");
 }
 
+static void title_modifiers(unsigned title,unsigned output){
+    memset(ram+output,0,13*4);
+    for(unsigned j=0;j<4;j++){
+        const uint8_t *p=ram+0x1C34E8+16*title+4+2*j;
+        if(p[0]<13)write16(output+4*p[0],(int8_t)p[1]);
+    }
+}
+
+// Reproduce both examples from the title-bug article at the retail loop.
+// Attack and evasion use sixteenths. Run the second switch with the actual
+// clamped result of the first one, without resetting the character record.
+static void title_examples(bool patched){
+    enum { NEUTRAL=1, CHEF=0x48, CHAMPION=0x6D, GROWTH=ACTOR+0x94 };
+    const unsigned sequence[]={NEUTRAL,CHEF,NEUTRAL,CHAMPION};
+    memcpy(ram+GROWTH,ram+0x1BE3F8,13);
+    CHECK(ram[GROWTH+1]==64 && ram[GROWTH+5]==28);
+    for(unsigned i=1;i<COUNT(sequence);i++){
+        title_modifiers(sequence[i-1],STACK+0xE);
+        title_modifiers(sequence[i],STACK+0xAE);
+        r[S1]=ACTOR;r[S2]=1;r[19]=sequence[i];
+        execute(0x1545A8,0x154624);
+        if(i==1)CHECK(!ram[GROWTH+5]);
+        if(i==2)CHECK(ram[GROWTH+5]==(patched?28:48));
+        if(i==3)CHECK((int8_t)ram[GROWTH+1]==(patched?127:-96));
+    }
+}
+
 static void fixes(void){
     for(unsigned active=0;active<=1;active++){
         reset();if(active)CHECK(apply(TITLE)&&apply(REFINE)&&apply(TACTICS));
+        title_examples(active);
         for(unsigned i=0;i<13;i++){
             r[T0]=active?ACTOR+0x1E08:ACTOR;r[T1]=ACTOR+4;r[A2]=ACTOR+8;r[A3]=0x215120+6*i;
             write16(ACTOR,2);write16(ACTOR+4,14);ram[ACTOR+8]=120;
@@ -427,11 +456,7 @@ static void fixes(void){
         }
         if(active)for(unsigned id=1;id<=6;id++)for(unsigned t=1;t<160;t++){
             r[S1]=ACTOR;r[S2]=id;r[19]=t;memset(ram+ACTOR+0x94,0x80,13);
-            memset(ram+STACK+0xAE,0,52);
-            for(unsigned j=0;j<4;j++){
-                const uint8_t *p=ram+0x1C34E8+16*t+4+2*j;
-                if(p[0]<13)write16(STACK+0xAE + 4*p[0],(int8_t)p[1]);
-            }
+            title_modifiers(t,STACK+0xAE);
             execute(0x1545A8,0x154624);
             for(unsigned j=0;j<13;j++){
                 int x=ram[0x1BE3F8+(id-1)*512+j]+(int16_t)u16(ram+STACK+0xAE + j*4);
@@ -695,6 +720,191 @@ static void skit_chime(void){
     puts("OK: skit notification gates, changed candidate, repeats, sound arguments and retained Select RNG");
 }
 
+// Run the complete auto-heal decision, including the retail technique lookup,
+// enable bits and character-dependent TP cost. Negative HP denotes a KO.
+static unsigned support(int hp0,int hp1,int hp2,int hp3,unsigned enabled,unsigned tp){
+    const int hp[]={hp0,hp1,hp2,hp3};
+    const unsigned strategy=0x410000,stats=0x411000,reala=0x1B8078+2*0x234;
+    ram[STATE+0x195]=4;write32(STATE+0x160,ACTOR);
+    write32(ACTOR+0x278,strategy);ram[strategy+0x15]=60;
+    ram[ACTOR+0x149]=1;write_float(ACTOR+0x178,tp);
+    write16(reala+0x36,100);write32(ACTOR+0x4C,reala);
+    write32(stats+0x18,1000);
+    for(unsigned i=0;i<4;i++){
+        unsigned ally=ACTOR+i*0x2A8,spell=reala+0xA2+10*i;
+        ram[ally+0x14B]=hp[i]<0?2:1;
+        write32(ally+0x21C,stats);write32(ally+0x160,hp[i]<0?0:hp[i]);
+        ram[spell]=42+i;ram[spell+1]=(enabled&(1u<<i))?3:1;
+    }
+    r[A0]=ACTOR;r[RA]=0x110000;
+    run_instructions(0x2D8E28,0x110000,10000);
+    CHECK(r[SP]==STACK && read_float(ACTOR+0x178)==(float)tp);
+    return r[V0];
+}
+
+static void teammate_decisions(void){
+    enum {HEAL_ID=0x6D,CURE_ID=0x6E,GROUP_ID=15,RAISE_ID=17};
+    for(unsigned patched=0;patched<2;patched++){
+        reset();if(patched)CHECK(apply(TEAMMATE_AI));
+        CHECK(!support(600,600,600,600,15,100));
+        CHECK(support(599,600,600,600,15,100)==HEAL_ID);
+        CHECK(support(399,600,600,600,15,100)==CURE_ID);
+        CHECK(support(400,600,600,600,15,100)==HEAL_ID);
+        CHECK(support(500,500,600,600,15,100)==GROUP_ID);
+        CHECK(support(500,500,500,600,15,100)==(patched?GROUP_ID:HEAL_ID));
+        CHECK(support(500,500,500,390,15,100)==(patched?GROUP_ID:CURE_ID));
+        CHECK(support(500,500,500,600,15,31)==HEAL_ID); // 32 TP required
+        CHECK(support(500,500,500,600,7,32)==(patched?GROUP_ID:HEAL_ID));
+        CHECK(support(390,500,500,600,3,100)==CURE_ID); // group spell disabled
+        CHECK(support(500,600,600,600,4,100)==GROUP_ID);
+        CHECK(support(600,600,600,-1,15,100)==RAISE_ID);
+        CHECK(support(500,600,600,-1,15,100)==HEAL_ID);
+        CHECK(support(500,600,600,-1,8,50)==(patched?RAISE_ID:0));
+        CHECK(!support(500,600,600,-1,8,49));
+        CHECK(!support(500,600,600,600,8,100));
+        CHECK(!support(500,500,500,-1,0,100));
+        const float sp[]={20,79.99f,80,81,100};
+        for(unsigned i=0;i<COUNT(sp);i++)for(int timer=7;timer<=10;timer++){
+            r[S0]=ACTOR;write16(ACTOR+0x258,timer);write_float(ACTOR+0x174,sp[i]);
+            execute(0x2D5358,0x2D5448);
+            bool tick=timer>=9 && (patched?sp[i]>=80:sp[i]==100);
+            CHECK(u16(ram+ACTOR+0x258)==timer-tick && read_float(ACTOR+0x174)==sp[i]);
+        }
+    }
+    puts("OK: teammate healing thresholds, 1-4 wounded, disabled spells, TP, revival fallback and decision timer");
+}
+
+// Inject the RNG result and run from its delay slot to the common epilogue.
+// Both versions leave the ID/pointer pair set even when mode 3 vetoes a move.
+static unsigned choose_action(unsigned row,unsigned actions,unsigned roll){
+    r[S0]=ACTOR;r[S2]=row;r[S6]=actions;r[V0]=roll;
+    ram[ACTOR+0x240]=1;ram[ACTOR+0x245]=255;write32(ACTOR+0x264,0);
+    execute(0x2DB19C,0x2DB330);
+    unsigned id=ram[ACTOR+0x245];
+    CHECK(u32(ram+ACTOR+0x268)==actions+20*id && r[SP]==STACK);
+    return id;
+}
+
+static bool ranged_action(unsigned action){
+    return u16(ram+action+2) && !(u32(ram+action+8)&0x606);
+}
+
+static bool in_reach(unsigned action,unsigned distance){
+    return distance>=u16(ram+action+4) && distance<=u16(ram+action+2);
+}
+
+static void action_boundaries(void){
+    enum { ROW=0x350000, ACTIONS=0x350100, TARGET=0x410000, RNG=0x420000 };
+    reset();CHECK(apply(OPPONENT_AI));
+    write32(ACTOR,TARGET);write32(TARGET+0x27C,TARGET+0x300);
+    // The second entry is a short attack. The first needs 12 TP and has
+    // both a minimum and a maximum reach. The retry must wrap back to it.
+    ram[ROW+9]=1;ram[ROW+16]=80;ram[ROW+17]=20;
+    write16(ACTIONS+2,90);write16(ACTIONS+4,60);ram[ACTIONS+19]=12;
+    write16(ACTIONS+20+2,50);
+    for(unsigned distance=49;distance<=91;distance++)for(unsigned tp=11;tp<=12;tp++){
+        write16(TARGET+8,distance*16);write_float(ACTOR+0x178,tp);
+        bool swap=tp==12 && distance>=60 && distance<=90;
+        CHECK(choose_action(ROW,ACTIONS,90)==(swap?0:1));
+        CHECK(choose_action(ROW,ACTIONS,91)==1);
+    }
+    write16(TARGET+8,70*16);
+    write32(ROW+4,0x20000000);CHECK(choose_action(ROW,ACTIONS,90)==1);
+    write32(ROW+4,0);write32(ACTOR,0);CHECK(choose_action(ROW,ACTIONS,90)==1);
+    write32(ACTOR,TARGET);ram[ROW+24]=3;write16(TARGET+8,100*16);
+    CHECK(choose_action(ROW,ACTIONS,90)==1 && ram[ACTOR+0x240]==1);
+    ram[ACTOR+0x102]=1;
+    CHECK(choose_action(ROW,ACTIONS,90)==1 && ram[ACTOR+0x240]==3);
+    // Now include the actual RNG call. Seed 1 gives roll 90 on the first draw.
+    ram[ROW+24]=0;write16(TARGET+8,70*16);
+    write32(0x1FD1E4,RNG);write32(RNG+0x58,1);
+    r[S0]=ACTOR;r[S2]=ROW;r[S6]=ACTIONS;
+    execute(0x2DB198,0x2DB330);
+    CHECK(u32(ram+RNG+0x58)==1103527590 && ram[ACTOR+0x245]==0);
+    CHECK(u32(ram+ACTOR+0x268)==ACTIONS && u32(ram+ACTOR+0x264)==ROW);
+}
+
+enum { SELECTOR=0x2DB19C, SELECTOR_SIZE=0x2DB29C-SELECTOR };
+
+// Hold the rule and roll fixed while swapping just the selector instructions.
+static unsigned compare_rule(unsigned row,unsigned actions,unsigned num,const uint8_t *patched,
+                             unsigned distance,unsigned tp){
+    uint8_t stock_id[100],stock_state[100];
+    unsigned changes=0;
+    bool regular=!u16(ram+row) && !ram[row+7] && !ram[row+24];
+    write_float(ACTOR+0x178,tp);
+    memcpy(ram+SELECTOR,images.battle+(SELECTOR-BATTLE),SELECTOR_SIZE);
+    for(unsigned roll=0;roll<100;roll++){
+        stock_id[roll]=choose_action(row,actions,roll);
+        stock_state[roll]=ram[ACTOR+0x240];
+    }
+    memcpy(ram+SELECTOR,patched,SELECTOR_SIZE);
+    for(unsigned roll=0;roll<100;roll++){
+        unsigned id=choose_action(row,actions,roll),old=actions+20*stock_id[roll];
+        CHECK(id<num && ram[ACTOR+0x240]==stock_state[roll]);
+        CHECK(u32(ram+ACTOR+0x264)==(stock_state[roll]==1?0:row));
+        if(id==stock_id[roll])continue;
+        unsigned action=actions+20*id;
+        CHECK(regular && !(roll&1) && ranged_action(old) && !in_reach(old,distance));
+        CHECK(ranged_action(action) && in_reach(action,distance) && ram[action+19]<=tp);
+        bool weighted=false;
+        for(unsigned slot=0;slot<8;slot++)
+            if(ram[row+8+slot]==id && ram[row+16+slot])weighted=true;
+        CHECK(weighted);
+        changes++;
+    }
+    return changes;
+}
+
+static void opponent_decisions(void){
+    enum { EN=0x350000, TARGET=0x410000, BOX=0x411000 };
+    uint8_t patched[SELECTOR_SIZE];
+    unsigned templates=0,rows=0,changes=0,ordinary=0,fortuna=0,barbatos=0;
+    reset();CHECK(apply(OPPONENT_AI));memcpy(patched,ram+SELECTOR,sizeof patched);
+    write32(ACTOR,TARGET);write32(TARGET+0x27C,BOX);
+    ram[BOX+8]=3;ram[BOX+10]=7;
+    // Exercise both sides of the target, both hitbox paths and low TP.
+    static const struct {unsigned distance,tp,state;} cases[]={
+        {45,20,0},{75,100,12},{145,100,0}
+    };
+    // All EN templates in the encounter packs, including secondary enemies.
+    for(unsigned pack=0x1FF2;pack<=0x2217;pack++){
+        size_t size=read_member(pack,other);
+        unsigned parts=u32(other);
+        CHECK(size>=12 && parts<=20 && 4+parts*8<=size);
+        for(unsigned j=0;j<parts;j++){
+            unsigned off=u32(other+4+j*8),len=u32(other+8+j*8);
+            CHECK(off<=size && len<=size-off);
+            const uint8_t *src=other+off;
+            if(len<9 || src[0]!=3 || u32(src+1)!=len-9 || u32(src+5)>4096)continue;
+            unsigned n=unpack_type3(src,len,ram+EN,4096);
+            if(n<0x64 || u16(ram+EN)!=0x4E45)continue;
+            unsigned rules=u32(ram+EN+0x54),count=u32(ram+EN+0x58);
+            unsigned moves=u32(ram+EN+0x5C),num=u32(ram+EN+0x60);
+            CHECK(rules<=n && count<=(n-rules)/28 && moves<=n && num<=(n-moves)/20);
+            templates++;rows+=count;
+            for(unsigned k=0;k<count;k++){
+                unsigned row=EN+rules+28*k,actions=EN+moves;
+                for(unsigned slot=0;slot<8;slot++)CHECK(ram[row+8+slot]<num);
+                for(unsigned d=0;d<COUNT(cases);d++){
+                    bool alternate=cases[d].state==12;
+                    write16(TARGET+0xD4,cases[d].state);
+                    int x=16*(int)(cases[d].distance-ram[BOX+(alternate?10:8)]);
+                    write16(TARGET+8,alternate?-x:x);
+                    unsigned changed=compare_rule(row,actions,num,patched,cases[d].distance,cases[d].tp);
+                    changes+=changed;
+                    if(pack==0x200A)ordinary+=changed;
+                    if(pack==0x1FFF)fortuna+=changed;
+                    if(pack==0x2001)barbatos+=changed;
+                }
+            }
+        }
+    }
+    CHECK(templates==933 && rows==2818 && ordinary && fortuna && barbatos);
+    printf("OK: %u enemy templates, %u stock/patched roll pairs; %u in-range substitutions including Fortuna and Barbatos III\n",
+           templates,rows*100*(unsigned)COUNT(cases),changes);
+}
+
 static void boss_hp(void){
     const unsigned packs[]={0x1FF4,0x1FFD,0x1FFF,0x2004};
     for(unsigned i=0;i<COUNT(packs);i++){
@@ -721,8 +931,8 @@ static void counters(void){
     static uint8_t original[4096];
     const unsigned packs[]={0x1FFC,0x2000,0x2001};
     const unsigned en=0x350000;
-    for(unsigned i=0;i<COUNT(packs);i++){
-        reset();CHECK(apply(BARBATOS));
+    for(unsigned ai=0;ai<2;ai++)for(unsigned i=0;i<COUNT(packs);i++){
+        reset();CHECK(apply(BARBATOS));if(ai)CHECK(apply(OPPONENT_AI));
         size_t size=read_member(packs[i],other);
         unsigned off=u32(other+12),len=u32(other+16);
         CHECK(size>=20 && off<size && len<=size-off);
@@ -738,18 +948,14 @@ static void counters(void){
             CHECK(n==2848 && table==0x910 && u32(original+0x58)==11);
             CHECK(!memcmp(ram+en+table,original+table,28*6));
             for(unsigned j=6;j<11;j++){
-                r[S0]=ACTOR;r[S2]=en+table+j*28;r[S6]=en+actions;
-                unsigned move=ram[r[S2]+8];
-                CHECK(move>=8 && move<=10 && u16(ram+r[S2])==(j<8?1:10));
+                unsigned row=en+table+j*28,move=ram[row+8];
+                CHECK(move>=8 && move<=10 && u16(ram+row)==(j<8?1:10));
                 for(int funded=0;funded<=1;funded++){
                     unsigned chosen=0;
                     write_float(ACTOR+0x178,funded?100:0);
                     for(unsigned roll=0;roll<100;roll++){
-                        r[V0]=roll;r[S1]=0;
-                        execute(0x2DB1A0,0x2DB24C);
-                        unsigned action=ram[ACTOR+0x245];
+                        unsigned action=choose_action(row,en+actions,roll);
                         CHECK(!action || action==move);
-                        CHECK(u32(ram+ACTOR+0x268)==en+actions+action*20);
                         chosen+=action==move;
                     }
                     CHECK(chosen==(funded?(reduce?50:100):0));
@@ -757,7 +963,7 @@ static void counters(void){
             }
         }
     }
-    puts("OK: 3 Barbatos templates; 6000 counter rolls across difficulty and TP levels");
+    puts("OK: 3 Barbatos templates; 6000 counter rolls each with and without the range change");
 }
 
 static void flight(void){
@@ -794,6 +1000,13 @@ static void portable_table(const char *path){
     CHECK(f && fread(boot,1,sizeof boot,f)==sizeof boot && fgetc(f)==EOF);
     fclose(f);
     const unsigned map[]={0,1,2,3,4,5,7,8,9,10,6,12,14,15,18,19,20,21,22,24,25,23,26,27};
+    // Japanese PSP BOOT.BIN file offsets. Check the wider load/store and
+    // title operands independently of the PS2 mod's signed-byte cap.
+    CHECK(u32(boot+0xECBC8)==0x86450000 && u32(boot+0xECC30)==0xA6490000);
+    CHECK(u16(boot+0x21AF30+2)==64 && u16(boot+0x274C24+4)==0x6001);
+    CHECK(u16(boot+0x21AF30+10)==28 && u16(boot+0x2749D4+6)==0xF005);
+    CHECK(u16(boot+0x21B348+10)==8);
+    puts("OK: PSP 16-bit title growth, Grand Champion attack and Grand Chef evasion data");
     reset();CHECK(apply(PSHOP));
     for(unsigned i=0;i<COUNT(map);i++){
         const uint8_t *p=boot+0x26D2F8+12*map[i],*q=ram+0x29C428+12*i;
@@ -864,6 +1077,7 @@ int main(int argc, char **argv) {
     read_disc(argc > 1 ? argv[1] : DEFAULT_INPUT, &images);
     load_patch(argc > 2 ? argv[2] : DEFAULT_OUTPUT);
     guards();
+    teammate_decisions();action_boundaries();opponent_decisions();
     boss_hp();
     field_scripts();skit_chime();
     counters();flight();

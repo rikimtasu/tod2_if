@@ -6,13 +6,15 @@
 
 | Download | What it changes |
 | --- | --- |
-| [Balanced](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced.xdelta) | 27 groups covering combat, Final Prayer accuracy, movement, Grade, equipment, title growth, practice credit, dialogue, encounters, airship handling and skit notifications. |
+| [Balanced](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced.xdelta) | 29 groups covering teammate, enemy and boss AI, combat, Final Prayer accuracy, movement, Grade, equipment, title growth, practice credit, dialogue, encounters, airship handling and skit notifications. |
 | [PSP QoL](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-PSP-QoL.xdelta) | 11 groups: title growth, healing credit, PSP shop prices, lighter Grade losses in two paths, Judas's hidden finisher, reusable suspend saves, Fortuna's HP, easier restaurants, shorter event waits and fewer Barbatos III counters. Keeps the original movement and damage formulas. |
-| [Balanced-Plus](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced-Plus.xdelta) | All 27 Balanced groups plus the seven PSP options for Judas, non-victory Grade, suspend saves, final boss HP, restaurants, timed events and Barbatos III. Uses Balanced shop prices and victory Grade. |
+| [Balanced-Plus](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced-Plus.xdelta) | All 29 Balanced groups plus the seven PSP options for Judas, non-victory Grade, suspend saves, final boss HP, restaurants, timed events and Barbatos III. Uses Balanced shop prices and victory Grade. |
 
 All three apply directly to the **same original PS2 ISO**. Do not stack the deltas. PSP QoL brings selected handheld features to PS2. It does not modify a PSP ISO. [Player reports and implementation notes](Player_Feedback.md) explain the changes and remaining limitations.
 
 **Other discs:** [PS2 revision comparison and Destiny DC findings](PS2_Comparison.md). The optional comparison reads all five PS2 images. The patch builder only needs the original disc.
+
+**[PSP bug-fix coverage](PSP_Bug_Fixes.md):** All three presets prevent negative title-growth overflow and the title-switch exploit. The PS2 mod caps growth at 127 raw units and keeps PS2 title bonuses. Two titles that PSP opened to the party still go only to Kyle.
 
 **Optional developer menu:** [Field Debug PNACH](developer/SLPS-25172_A86BA5E4-FieldDebug.pnach) enables the original map selector and an experimental party character viewer. Read the [controls and save precautions](PS2_Field_Debug.md) before use. The regular patch works independently.
 
@@ -33,12 +35,12 @@ certutil -hashfile "TOD2-Balanced.iso" SHA256
 | File | SHA-256 |
 | --- | --- |
 | Original ISO, PCSX2 CRC `A86BA5E4` | `29dbb4b8f869f3e0bf6a4a87d265b2ae141dedbd6ccd8c953417fa6bbce6075c` |
-| [Balanced patch](patches/TOD2-SLPS-25172-Balanced.xdelta), 17,902 bytes | `83901a269630a4a39d8e7975643580cf5a74daf475666f2851070557f5653513` |
-| Balanced ISO, PCSX2 CRC `18A5D4EA` | `f807daef0815ea6a75d489a51ebcefbc014f6d4b518235a20532d9bd89a57800` |
+| [Balanced patch](patches/TOD2-SLPS-25172-Balanced.xdelta), 19,113 bytes | `afd15dc3e1dbfc692b00a0fa2055d8e1cea65ebcd4c591865d67df8ddbc8a836` |
+| Balanced ISO, PCSX2 CRC `18A5D4EA` | `5ead74c62db6b3139676bd9599567185ffee977c339842e587481865566aeddb` |
 | [PSP QoL patch](patches/TOD2-SLPS-25172-PSP-QoL.xdelta), 12,478 bytes | `fae5816019630bfb7aeb20aa092a1a06fbbb5434f8e7b1c4714a78218c72d363` |
 | PSP QoL ISO, PCSX2 CRC `AE526C9D` | `f124fb7abb4d0371dc07b34a556be73b9329d783a56fe2658b092d3e929ec06e` |
-| [Balanced-Plus patch](patches/TOD2-SLPS-25172-Balanced-Plus.xdelta), 18,448 bytes | `53c904ca9381524c0742bba4d92fe193aad4deb52e718ff1b42d716d449bd691` |
-| Balanced-Plus ISO, PCSX2 CRC `6B26EF9D` | `3d29968b11a99e0a6358af238eac9c4af4d6bcb20f73fbf7c01ad59b436634aa` |
+| [Balanced-Plus patch](patches/TOD2-SLPS-25172-Balanced-Plus.xdelta), 19,660 bytes | `280eff64eb508c7ea9ebf2878dc442ffcce438dbfb379d1f5aaac48450785640` |
+| Balanced-Plus ISO, PCSX2 CRC `6B26EF9D` | `38c869eaf236cc6b8532ddcb408b72c9397da4ef82efc3097c434fcd8ef00abb` |
 
 For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in the example filenames. Boot the resulting ISO with gameplay cheats disabled. **Zone - Off**, **Quick spell cancel** and Field Debug stay separate. Back up your memory card and load through the game menu after a cold boot. Save states can restore code from another build. Test suspend loading on a duplicate card.
 
@@ -82,6 +84,8 @@ For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in 
 | Refining | Preserve rank when synthesis fills a missing secondary effect candidate. Existing recipe and duplicate-effect rules still apply. |
 | Rebirth Doll | Consume the equipped doll directly and request a stat refresh. Avoid adding a spare to the bag or depending on free bag space. |
 | Zone tactics | Use the front-side result for the enemy AI test of whether the target is to the right. The effect on actual guard frequency needs playtesting. |
+| Teammate AI | When two or more allies fall below the healer's strategy threshold, try Resurrection first. If no healing spell is usable, try Raise Dead for a fallen ally. At 80+ SP, advance the decision timer an extra tick while at least nine ticks remain. |
+| Enemy and boss AI | On even rolls for ordinary actions, if the chosen attack is out of range, try the first affordable, weighted move in reach from the same rule. Keep the initial choice if none qualifies. Odd rolls, special movement, one-shot moves and reaction rules keep their usual behavior. |
 | Quick spell cancel - Optional | Recovery after cancelling a cast changes from 16 to 8 frames. Regular casting stays unchanged. PNACH only. |
 | PSP - Judas | Second playthrough onward, 50% roll for the hidden finisher. The story condition is preserved. |
 | PSP - Non-victory Grade | Halve non-victory losses. |
@@ -94,6 +98,8 @@ For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in 
 | PSP - Victory Grade | Halve negative victory Grade on every playthrough; preserve positive awards. |
 
 Both Zone resource options preserve the existing behavior for spending resources. Zone tactics is independent. The two SP guard rewards are selected by the defender's hit counter; the relationship to Press Guard timing still needs a playtest. Several routines are shared by both teams. Check party and enemy behavior in battle.
+
+**AI playtest:** The two AI groups are independent on the clean ISO and included in Balanced and Balanced-Plus. PSP QoL keeps the original decision routines. On a copied save, compare healing with one, two and three wounded allies, then disable Resurrection. Try a regular enemy and a boss at close and long range. Check that enemies still close gaps, give you time to react, and use their scripted counters. The AI changes only touch the battle overlay, so the PCSX2 CRC is unchanged from earlier builds. Use the SHA-256 values above to identify the updated ISOs.
 
 ## Rebuild with FTLC
 
@@ -132,15 +138,16 @@ rem Check the existing field developer patch without regenerating it
 build.cmd field-test "my discs"
 ```
 
-`build.cmd` resolves relative paths from the project root. It compiles the generator and tests, reads the ISO without modifying it, regenerates the patch and checks the actual PNACH against the disc. [tools/balance.h](tools/balance.h) and [tools/qol.h](tools/qol.h) define the edits. The release command retains both local images and publishes the `.xdelta` in the chosen directory only after a successful binary comparison. Distribute only the delta. FTLC's built-in C library supplies 64-bit file offsets and directory access.
+`build.cmd` resolves relative paths from the project root. It compiles the generator and tests, reads the ISO without modifying it, regenerates the patch and checks the actual PNACH against the disc. [tools/balance.h](tools/balance.h), [tools/ai.h](tools/ai.h) and [tools/qol.h](tools/qol.h) define the edits. The release command retains both local images and publishes the `.xdelta` in the chosen directory only after a successful binary comparison. Distribute only the delta. FTLC's built-in C library supplies 64-bit file offsets and directory access.
 
 After compilation, `tod2.exe [ISO-or-directory] [output-directory]`, `tod2.exe field-debug [ISO-or-directory] [output-directory]` and `tools\compare.exe [directory]` run independently of the compiler. Direct invocations resolve relative paths from the current directory. Developer output defaults to `developer/`.
 
 ## What has been checked
 
 - The decompressed battle scene matches the raw copy in `FILE.FPB` byte for byte. Each patch group checks its overlay and all original values before writing. Tests model PCSX2's extended conditions and writes, including conflicting edits and 20 other overlays.
-- The image writer copies the original ISO and applies the preset to the ELF, Grade Shop and both copies of the battle and world code. [The type-3 encoder](tools/pack.c) reuses intact token groups and accounts for references to edited bytes. The battle stream uses 210,002 bytes for Balanced, 210,324 for PSP QoL and 210,020 for Balanced-Plus of the original 210,331. The two airship presets use 102,332 of the original 102,349 world bytes. The encoder checks the decoded overlays byte for byte. The archive directory, scene offsets and field script files stay intact. The writer compares the full output with the clean image plus the selected edits.
+- The image writer copies the original ISO and applies the preset to the ELF, Grade Shop and both copies of the battle and world code. [The type-3 encoder](tools/pack.c) reuses intact token groups and accounts for references to edited bytes. The battle stream uses 210,093 bytes for Balanced, 210,324 for PSP QoL and 210,111 for Balanced-Plus of the original 210,331. The two airship presets use 102,332 of the original 102,349 world bytes. The encoder checks the decoded overlays byte for byte. The archive directory, scene offsets and field script files stay intact. The writer compares the full output with the clean image plus the selected edits.
 - xdelta3 3.3.0 encoded and reconstructed all three full images. `tools\image.exe compare` checked all 3,234,004,992 bytes per pair, with zero differences. Tests matched all three disc presets to their PNACH selections.
 - [tools/test.c](tools/test.c) runs selected original and patched MIPS paths with a small [test interpreter](tools/ee_test.h). It checks shop purchases/refunds, Grade math, the battle counter, resource gains and limits, critical hits, kills, and Gald totals.
+- AI tests cover healing, revival, disabled spells, SP and TP thresholds. For 933 enemy templates, 2,818 rules × 100 rolls × three distance/TP setups gave 845,400 comparisons. All 38,769 changed choices were affordable, in range and weighted in the selected rule. These are simulated decisions; actual encounter frequency and difficulty still need playtesting.
 - The project owner confirmed map wrapping and the character viewer in PCSX2 with the optional Field Debug patch. The viewer displays models; it cannot edit the battle party.
 - **In-game checks still needed:** boot, load a copied save, enter two battles separated by a menu, and compare movement, guard behavior, physical damage and spell damage. Test the encounter chord on foot and on the world map. Check R2 during dialogue, timed pages and choices. Try a Rebirth Doll with zero and several spares, compare synthesis previews and results, and save/reload the copy. Test Grade checkout on a copied clear save. Translation compatibility remains unverified.

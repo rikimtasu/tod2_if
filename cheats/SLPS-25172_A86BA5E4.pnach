@@ -1339,6 +1339,302 @@ patch=1,EE,E0010083,extended,002DADE6
 // Enemy AI: ignore target crossing the right-side boundary
 patch=1,EE,202DADE4,extended,00000000
 
+[ToD2 - Teammate AI]
+description=Prioritize group healing for two or more wounded allies, try revival if healing fails, and react sooner at 80+ SP.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E01E2400,extended,002AEA84
+patch=1,EE,E01D0004,extended,002AEA86
+patch=1,EE,E01C2B6C,extended,002E90D4
+patch=1,EE,E01B8CA2,extended,002E90D6
+patch=1,EE,E01A42C8,extended,002D5428
+patch=1,EE,E0193C01,extended,002D542A
+patch=1,EE,E0180832,extended,002D5434
+patch=1,EE,E0174600,extended,002D5436
+patch=1,EE,E0160002,extended,002D8EF0
+patch=1,EE,E0152402,extended,002D8EF2
+patch=1,EE,E0140007,extended,002D8EF4
+patch=1,EE,E01314E2,extended,002D8EF6
+patch=1,EE,E0120028,extended,002D8EF8
+patch=1,EE,E0112A22,extended,002D8EFA
+patch=1,EE,E010000A,extended,002D8F60
+patch=1,EE,E00F1040,extended,002D8F62
+patch=1,EE,E00E000F,extended,002D8F64
+patch=1,EE,E00D2402,extended,002D8F66
+patch=1,EE,E00C000A,extended,002D8F68
+patch=1,EE,E00B1000,extended,002D8F6A
+patch=1,EE,E00A0020,extended,002D8F6C
+patch=1,EE,E009DFBF,extended,002D8F6E
+// Decision timer: 80 SP instead of 100
+patch=1,EE,202D5428,extended,3C0142A0
+// Apply the extra tick at or above the threshold
+patch=1,EE,202D5434,extended,46010036
+// Fewer than two wounded allies?
+patch=1,EE,202D8EF0,extended,28E20002
+// Try Resurrection first for two or more; otherwise keep the 40% Cure test
+patch=1,EE,202D8EF4,extended,14400006
+// Remember fallen allies while checking healing spells
+patch=1,EE,202D8EF8,extended,AFA60008
+// If all heals fail, try the existing Raise Dead path
+patch=1,EE,202D8F60,extended,10400003
+// Restore fallen ally count
+patch=1,EE,202D8F64,extended,8FA60008
+// Return through the regular epilogue
+patch=1,EE,202D8F68,extended,10000009
+// Return Resurrection when it is the only usable heal
+patch=1,EE,202D8F6C,extended,2402000F
+
+[ToD2 - Enemy and boss AI]
+description=On even rolls, prefer an affordable attack in reach from the same rule. Preserve reactions and one-shot moves.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0BA2400,extended,002AEA84
+patch=1,EE,E0B90004,extended,002AEA86
+patch=1,EE,E0B82B6C,extended,002E90D4
+patch=1,EE,E0B78CA2,extended,002E90D6
+patch=1,EE,E0B6882D,extended,002DB19C
+patch=1,EE,E0B50000,extended,002DB19E
+patch=1,EE,E0B40001,extended,002DB1AC
+patch=1,EE,E0B35060,extended,002DB1AE
+patch=1,EE,E0B201CD,extended,002DB1B0
+patch=1,EE,E0B10000,extended,002DB1B2
+patch=1,EE,E0B0402D,extended,002DB1B4
+patch=1,EE,E0AF0000,extended,002DB1B6
+patch=1,EE,E0AE0008,extended,002DB1B8
+patch=1,EE,E0AD2646,extended,002DB1BA
+patch=1,EE,E0AC0010,extended,002DB1BC
+patch=1,EE,E0AB2647,extended,002DB1BE
+patch=1,EE,E0AA4810,extended,002DB1C0
+patch=1,EE,E0A90000,extended,002DB1C2
+patch=1,EE,E0A80000,extended,002DB1C4
+patch=1,EE,E0A70000,extended,002DB1C6
+patch=1,EE,E0A60000,extended,002DB1C8
+patch=1,EE,E0A580E2,extended,002DB1CA
+patch=1,EE,E0A44021,extended,002DB1CC
+patch=1,EE,E0A30102,extended,002DB1CE
+patch=1,EE,E0A2182A,extended,002DB1D0
+patch=1,EE,E0A10128,extended,002DB1D2
+patch=1,EE,E0A00013,extended,002DB1D4
+patch=1,EE,E09F5060,extended,002DB1D6
+patch=1,EE,E09E0001,extended,002DB1D8
+patch=1,EE,E09D2631,extended,002DB1DA
+patch=1,EE,E09C0011,extended,002DB1DC
+patch=1,EE,E09B5100,extended,002DB1DE
+patch=1,EE,E09A0001,extended,002DB1E0
+patch=1,EE,E0992631,extended,002DB1E2
+patch=1,EE,E0980000,extended,002DB1E4
+patch=1,EE,E09780C5,extended,002DB1E6
+patch=1,EE,E0960178,extended,002DB1E8
+patch=1,EE,E095C600,extended,002DB1EA
+patch=1,EE,E0941018,extended,002DB1EC
+patch=1,EE,E09300AA,extended,002DB1EE
+patch=1,EE,E0922821,extended,002DB1F0
+patch=1,EE,E0910056,extended,002DB1F2
+patch=1,EE,E0900268,extended,002DB1F4
+patch=1,EE,E08FAE05,extended,002DB1F6
+patch=1,EE,E08E0064,extended,002DB1F8
+patch=1,EE,E08D4600,extended,002DB1FA
+patch=1,EE,E08C0800,extended,002DB1FC
+patch=1,EE,E08B4402,extended,002DB1FE
+patch=1,EE,E08A0000,extended,002DB200
+patch=1,EE,E08990C3,extended,002DB202
+patch=1,EE,E0881600,extended,002DB204
+patch=1,EE,E0870002,extended,002DB206
+patch=1,EE,E0860245,extended,002DB208
+patch=1,EE,E085A203,extended,002DB20A
+patch=1,EE,E0841603,extended,002DB20C
+patch=1,EE,E0830002,extended,002DB20E
+patch=1,EE,E0820013,extended,002DB210
+patch=1,EE,E08180A4,extended,002DB212
+patch=1,EE,E080102A,extended,002DB214
+patch=1,EE,E07F0044,extended,002DB216
+patch=1,EE,E07E0007,extended,002DB218
+patch=1,EE,E07D1040,extended,002DB21A
+patch=1,EE,E07C0008,extended,002DB21C
+patch=1,EE,E07B2402,extended,002DB21E
+patch=1,EE,E07A0001,extended,002DB220
+patch=1,EE,E0792631,extended,002DB222
+patch=1,EE,E0780001,extended,002DB224
+patch=1,EE,E07724C6,extended,002DB226
+patch=1,EE,E0760008,extended,002DB228
+patch=1,EE,E0752A22,extended,002DB22A
+patch=1,EE,E074FFE6,extended,002DB22C
+patch=1,EE,E0731440,extended,002DB22E
+patch=1,EE,E0720001,extended,002DB230
+patch=1,EE,E07124E7,extended,002DB232
+patch=1,EE,E0700008,extended,002DB234
+patch=1,EE,E06F2402,extended,002DB236
+patch=1,EE,E06E0004,extended,002DB238
+patch=1,EE,E06D5622,extended,002DB23A
+patch=1,EE,E06C0018,extended,002DB23C
+patch=1,EE,E06B8243,extended,002DB23E
+patch=1,EE,E06A0268,extended,002DB240
+patch=1,EE,E069AE16,extended,002DB242
+patch=1,EE,E0680245,extended,002DB244
+patch=1,EE,E067A200,extended,002DB246
+patch=1,EE,E0660018,extended,002DB248
+patch=1,EE,E0658243,extended,002DB24A
+patch=1,EE,E0640003,extended,002DB24C
+patch=1,EE,E0632402,extended,002DB24E
+patch=1,EE,E0620012,extended,002DB250
+patch=1,EE,E0611462,extended,002DB252
+patch=1,EE,E0600003,extended,002DB254
+patch=1,EE,E05F2402,extended,002DB256
+patch=1,EE,E05E0000,extended,002DB258
+patch=1,EE,E05D8E05,extended,002DB25A
+patch=1,EE,E05C23E2,extended,002DB25C
+patch=1,EE,E05B0C0B,extended,002DB25E
+patch=1,EE,E05A202D,extended,002DB260
+patch=1,EE,E0590200,extended,002DB262
+patch=1,EE,E0581903,extended,002DB264
+patch=1,EE,E0570002,extended,002DB266
+patch=1,EE,E0560002,extended,002DB268
+patch=1,EE,E05586C2,extended,002DB26A
+patch=1,EE,E054000A,extended,002DB26C
+patch=1,EE,E0531040,extended,002DB26E
+patch=1,EE,E052102A,extended,002DB270
+patch=1,EE,E0510043,extended,002DB272
+patch=1,EE,E0500006,extended,002DB274
+patch=1,EE,E04F5440,extended,002DB276
+patch=1,EE,E04E0102,extended,002DB278
+patch=1,EE,E04D8202,extended,002DB27A
+patch=1,EE,E04C0004,extended,002DB27C
+patch=1,EE,E04B86C2,extended,002DB27E
+patch=1,EE,E04A102A,extended,002DB280
+patch=1,EE,E0490062,extended,002DB282
+patch=1,EE,E0480005,extended,002DB284
+patch=1,EE,E0471040,extended,002DB286
+patch=1,EE,E0460003,extended,002DB288
+patch=1,EE,E0452402,extended,002DB28A
+patch=1,EE,E0440102,extended,002DB28C
+patch=1,EE,E0438202,extended,002DB28E
+patch=1,EE,E0420027,extended,002DB290
+patch=1,EE,E0411040,extended,002DB292
+patch=1,EE,E04000A0,extended,002DB294
+patch=1,EE,E03FDFBF,extended,002DB296
+patch=1,EE,E03E0003,extended,002DB298
+patch=1,EE,E03D2402,extended,002DB29A
+// Save rule response mode in s4 across the stock RNG call
+patch=1,EE,202DB19C,extended,92540018
+// Read TP once
+patch=1,EE,202DB1AC,extended,C6000178
+// Current target
+patch=1,EE,202DB1B0,extended,8E050000
+// Convert TP to integer
+patch=1,EE,202DB1B4,extended,46000064
+// s1 = roll modulo 100
+patch=1,EE,202DB1B8,extended,00008810
+// Rule type
+patch=1,EE,202DB1BC,extended,96420000
+// Keep odd rolls for repositioning and variety
+patch=1,EE,202DB1C0,extended,322D0001
+// Keep non-default triggers
+patch=1,EE,202DB1C4,extended,01A26825
+// High condition byte
+patch=1,EE,202DB1C8,extended,92420007
+// Keep one-shot actions
+patch=1,EE,202DB1CC,extended,01A26825
+// Missing target: disable distance checks
+patch=1,EE,202DB1D0,extended,0145A00A
+// Skip distance call for null target
+patch=1,EE,202DB1D4,extended,10A00004
+// Keep response modes
+patch=1,EE,202DB1D8,extended,01B46825
+// Measure distance with target posture and hitbox offset
+patch=1,EE,202DB1DC,extended,0C0B23E2
+// Pass actor
+patch=1,EE,202DB1E0,extended,0200202D
+// t0 = adjusted distance in action units
+patch=1,EE,202DB1E4,extended,00024103
+// t1 = available TP
+patch=1,EE,202DB1E8,extended,44090800
+// Default to action zero
+patch=1,EE,202DB1EC,extended,AE160268
+// Default action ID
+patch=1,EE,202DB1F0,extended,A2000245
+// Last slot = 7
+patch=1,EE,202DB1F4,extended,264C0007
+// Start before the first slot
+patch=1,EE,202DB1F8,extended,2647FFFF
+// Stop after eight slots
+patch=1,EE,202DB1FC,extended,10EC001C
+// Advance slot
+patch=1,EE,202DB200,extended,24E70001
+// Read weight
+patch=1,EE,202DB204,extended,80E30010
+// Read action ID
+patch=1,EE,202DB208,extended,90E60008
+// Subtract weight
+patch=1,EE,202DB20C,extended,02238823
+// Continue until the roll is covered
+patch=1,EE,202DB210,extended,0621FFFA
+// Multiply ID by 20
+patch=1,EE,202DB214,extended,00CA2018
+// Locate action
+patch=1,EE,202DB218,extended,00962021
+// Read TP requirement
+patch=1,EE,202DB21C,extended,80820013
+// Check affordability
+patch=1,EE,202DB220,extended,0122102A
+// Skip unaffordable actions
+patch=1,EE,202DB224,extended,1440FFF5
+// Maximum distance
+patch=1,EE,202DB228,extended,84820002
+// Minimum distance
+patch=1,EE,202DB22C,extended,84850004
+// Too far
+patch=1,EE,202DB230,extended,0048702A
+// Too close
+patch=1,EE,202DB234,extended,0105282A
+// Action flags
+patch=1,EE,202DB238,extended,948F0008
+// Outside the inclusive range
+patch=1,EE,202DB23C,extended,01C52825
+// Exclude special movement and relative positioning
+patch=1,EE,202DB240,extended,31EF0606
+// First pass: keep the original choice as fallback
+patch=1,EE,202DB244,extended,05A10004
+// Zero maximum: preserve unrestricted action
+patch=1,EE,202DB248,extended,0142780A
+// Never substitute a zero-weight entry
+patch=1,EE,202DB24C,extended,1060FFEB
+// Combine position exclusions and range check
+patch=1,EE,202DB250,extended,00AF2825
+// Retry pass: skip unsuitable actions
+patch=1,EE,202DB254,extended,14A0FFE9
+// Keep special movement on the first pass
+patch=1,EE,202DB258,extended,000F280B
+// Commit action pointer
+patch=1,EE,202DB25C,extended,AE040268
+// Stop for protected rules or after one retry
+patch=1,EE,202DB260,extended,15A00003
+// Commit matching action ID
+patch=1,EE,202DB264,extended,A2060245
+// Search the same rule only on a range miss
+patch=1,EE,202DB268,extended,14A0FFE3
+// Mark retry pass
+patch=1,EE,202DB26C,extended,240DFFFF
+// Next AI state
+patch=1,EE,202DB270,extended,24020003
+// Only mode 3 checks base reach
+patch=1,EE,202DB274,extended,16820009
+// Base maximum
+patch=1,EE,202DB278,extended,86C40002
+// Unrestricted base
+patch=1,EE,202DB27C,extended,10800007
+// Base minimum
+patch=1,EE,202DB280,extended,86C50004
+// Above maximum
+patch=1,EE,202DB284,extended,0088202A
+// Below minimum
+patch=1,EE,202DB288,extended,0105282A
+// Outside base reach
+patch=1,EE,202DB28C,extended,00852025
+// In reach: proceed
+patch=1,EE,202DB290,extended,10800002
+// Read original exception flag
+patch=1,EE,202DB294,extended,82040102
+// Out of reach without exception: return
+patch=1,EE,202DB298,extended,10800024
+
 [ToD2 - Missed arte credit]
 description=Earn one use on the missed arte recovery path.
 // Require the matching overlay and all original values before writing.

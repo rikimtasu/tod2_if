@@ -127,6 +127,8 @@ Target CRC `A86BA5E4`. Addresses below are EE virtual addresses. The original EL
 | TP recovery | `0x2D0A40`–`0x2D0A58`, `0x2C6D28` | Passive 0.02 + burst 0.06; eligible hit +1 | 0.025 + 0.075; +1.25 | Tested offline |
 | Zone SP/TP | `0x2C91E4`, `0x2C937C`, `0x2C9454`, `0x2C9578` | 0.5x, ceiling 50 | 0.80078125x / 80 or 1x / 100 | Gains, costs and ceilings tested |
 | Zone AI | `0x2DADE4` | Target crosses zone boundary | Keep condition `0x80000` clear | Compare enemy guard rates and other AI responses in game |
+| Teammate decisions | `0x2D5428`, `0x2D5434`, `0x2D8EF0`–`0x2D8F6C` | Extra timer tick at 100 SP; prioritize Resurrection for exactly two wounded; ignore KOs if healing fails | Extra tick at 80+ SP; prioritize Resurrection for two or more; fall back to Raise Dead | Tested healing thresholds, spell enable bits, TP and KOs |
+| Enemy and boss decisions | `0x2DB19C`–`0x2DB298` | Weighted action and TP test before positioning | On even ordinary rolls, try an in-range alternative from the same rule before moving. Keep the original rule, target, RNG call and movement code. | 845,400 paired choices across 933 templates. Test difficulty and pacing in game. |
 | Physical damage / stagger | `0x2C4CA4`, `0x2C6AD0` | ATK / max(2 × DEF, 50); move reaction byte | ATK ×21/16; enemy DEF ×13/16 on Normal+; reaction +25% | Physical branch, teams, difficulty, minimum divisor, spell exclusion tested |
 | Battle movement / backstep | `0x2D0EA4`, `0x2D0F08`, `0x2D21F4` | Movement factor, 32 frames | ×19/16, 28 frames | Both directions tested |
 | Press Guard | `0x2C5218` | State 5 on a successful defense | Party timer −4 when ≥5 | Compare state 5 and normal guards in game |

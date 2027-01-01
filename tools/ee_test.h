@@ -62,6 +62,11 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
                 lo[op == 28] = (int32_t)a / (int32_t)b;
                 hi[op == 28] = (int32_t)a % (int32_t)b;
                 break;
+            case 27: // DIVU: party AI computes floor(100 * HP / max HP).
+                if (!b) fail("Division by zero at %08X", here);
+                lo[op == 28] = a / b;
+                hi[op == 28] = a % b;
+                break;
             case 33: r[d] = a + b; break;
             case 35: r[d] = a - b; break;
             case 36: r[d] = r[s] & r[t]; break;
