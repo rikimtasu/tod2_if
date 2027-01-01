@@ -1,0 +1,32 @@
+# Local game media and extracted data
+/PS2/
+/PSP/
+/workspace/
+*.iso
+*.ISO
+*.bin
+*.BIN
+*.elf
+*.ELF
+*.fpb
+*.FPB
+*.irx
+*.img
+*.chd
+*.cso
+*.tbl
+*.TBL
+SLPS_*
+SCAJ_*
+SCKA_*
+
+# Local build products and editor configuration
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+*.tmp
+.env
+.vscode/
+.idea/
