@@ -153,6 +153,31 @@ static const Edit title_clamp[]={
     {0x154614,0x25080004,0x25080001,"Next original growth byte"}
 };
 
+// SCED 1938 loops over IDs 1..6 but passes Kyle to E0 1B on every pass.
+// PSP passes variable 24 2A (halfword at 1CEE08 + 42A). Resolve it in
+// the award handler instead of growing the two one-byte script operands.
+// s0 = 1D0000 here. Only this map has text - script == FB2. Use the
+// zero padding between .vutext and .data in the resident load segment.
+static const Edit finance_titles[]={
+    {0x1B6540,0,0x30A800FE,"andi t0,a1,0xFE - pair of finance titles"},
+    {0x1B6544,0,0x39080064,"xori t0,t0,0x64"},
+    {0x1B6548,0,0x38890001,"xori t1,a0,1 - require Kyle"},
+    {0x1B654C,0,0x01094025,"or t0,t0,t1"},
+    {0x1B6550,0,0x15000009,"bnez t0,award"},
+    {0x1B6554,0,0x8E080490,"lw t0,0x490(s0) - SCED base"},
+    {0x1B6558,0,0x8E090498,"lw t1,0x498(s0) - text base"},
+    {0x1B655C,0,0x01284823,"subu t1,t1,t0"},
+    {0x1B6560,0,0x39290FB2,"xori t1,t1,0xFB2 - finance minister map"},
+    {0x1B6564,0,0x15200004,"bnez t1,award"},
+    {0x1B6568,0,0x9608F232,"lhu t0,-0xDCE(s0) - current character"},
+    {0x1B656C,0,0x2509FFFF,"addiu t1,t0,-1"},
+    {0x1B6570,0,0x2D290006,"sltiu t1,t1,6"},
+    {0x1B6574,0,0x0109200B,"movn a0,t0,t1 - use IDs 1 through 6"},
+    {0x1B6578,0,JUMP(0x154CA0),"award: j original title routine"},
+    {0x1B657C,0,0,"nop"},
+    {0x127CF4,CALL(0x154CA0),CALL(0x1B6540),"Use the finance minister's loop variable for both awards"}
+};
+
 // A one-slot recipe fills a missing secondary candidate with the primary
 // effect at rank minus one. Retain its rank. The duplicate filter and retail
 // slot sorter at 155348..155374 remain in control of the final two slots.

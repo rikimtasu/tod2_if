@@ -1,8 +1,9 @@
 #include "pnach_test.h"
 
 enum { PRICES, VICTORY, ECONOMY, CRITICAL, KILL, TP, BALANCED, OFF,
-       POWER, STUN, RUN, GAUGE, CANCEL, RATE, DIALOGUE, EXTEND, REFINE, DOLL, TACTICS,
-       TEAMMATE_AI, OPPONENT_AI, MISS, TOTAL, INSTANT, LONI, PRAYER, SKIT, TITLE, HEAL, JUDAS, PENALTY, RESUME, FORTUNA,
+       POWER, STUN, RUN, GAUGE, CANCEL, RATE, DIALOGUE, EXTEND, REFINE, TACTICS,
+       TEAMMATE_AI, OPPONENT_AI, MISS, TOTAL, INSTANT, LONI, PRAYER, SKIT, TITLE, FINANCE, DOLL, HEAL,
+       JUDAS, PENALTY, RESUME, FORTUNA,
        RESTAURANTS, BARBATOS, INTERVALS, PSHOP, PGRADE, QUICK, AIRSHIP, GROUPS };
 enum { ACTOR = 0x400000, STACK = 0x4FF000, STATE = 0x2FA000, GRADE = 0x1BADE0 };
 static TestGroup groups[GROUPS];
@@ -632,6 +633,56 @@ static unsigned read_script(unsigned index){
     return len;
 }
 
+// Follow the E0 1B handler up to the retail award call. Check the original
+// caller's return address too, since this is a tail jump from the helper.
+static void award_recipient(unsigned actor,unsigned title,unsigned expected){
+    write32(0x1D030C,actor);write32(0x1D0310,title);
+    r[SP]=STACK;execute(0x127CB8,0x154CA0);
+    CHECK(r[A0]==expected && r[A1]==title && r[RA]==0x127CFC);
+    resume_execution(0x154CA0,0x110000);
+    CHECK(r[SP]==STACK && r[V0]==1);
+}
+
+// Start the retail SCED interpreter just after the event reads the Gald
+// balance into FE. Stop at the first dialogue string or the event return
+// (Kyle already owns both), after any award loop.
+static void finance_event(void){
+    enum { PARTY=0x1B8278, STRIDE=0x234, LOOP=0x1CF232 };
+    const unsigned gald[]={0,1000,1001,8999999,9000000,9999999};
+    const unsigned owned[]={0,0x10,0x20,0x30}; // Kyle: neither, high, low, both
+    for(unsigned patched=0;patched<2;patched++){
+        reset();if(patched)CHECK(apply(FINANCE));
+        CHECK(read_script(0x1938)==6419);
+        CHECK(u32(ram+ACTOR+0x215)==0xE0659081 && u32(ram+ACTOR+0x2D2)==0xE0649081);
+        for(unsigned g=0;g<COUNT(gald);g++)for(unsigned k=0;k<COUNT(owned);k++){
+            unsigned title=gald[g]<=1000?0x65:gald[g]>=9000000?0x64:0;
+            unsigned bit=title?1u<<(title&7):0;
+            bool earn=bit && !(owned[k]&bit);
+            memset(other,0xCF,6*STRIDE); // both finance title bits clear
+            other[0x2C]|=owned[k];
+            memcpy(ram+PARTY,other,6*STRIDE);
+            if(earn)for(unsigned i=0;i<(patched?6u:1u);i++)other[i*STRIDE+0x2C]|=bit;
+            r[SP]=STACK;r[A0]=ACTOR;execute(0x11E5A8,0x110000); // set script, code, text and stack pointers
+            write32(0x1D0308,gald[g]);write32(0x1D049C,ACTOR+0x1EF);
+            run_instructions(0x11EB00,owned[k]==0x30?0x11EC60:0x121A30,50000);
+            CHECK(u16(ram+LOOP)==(earn?7:0));
+            CHECK(!memcmp(other,ram+PARTY,6*STRIDE));
+        }
+    }
+    puts("OK: finance minister SCED, 48 Gald and ownership cases; both awards: retail Kyle only, patched all six");
+    // The last case still has the minister's map loaded. Verify the handler
+    // leaves other awards, explicit recipients and stale counters alone.
+    write16(LOOP,6);
+    for(unsigned title=1;title<160;title++)for(unsigned actor=1;actor<=6;actor++)
+        award_recipient(actor,title,actor==1 && (title==0x64 || title==0x65)?6:actor);
+    const unsigned invalid[]={0,7,257,65535};
+    for(unsigned i=0;i<COUNT(invalid);i++){
+        write16(LOOP,invalid[i]);
+        award_recipient(1,0x64,1);award_recipient(1,0x65,1);
+    }
+    puts("OK: 159 script title awards x 6 recipients and invalid finance counters");
+}
+
 // Check all three script branches that compare elapsed time against garden
 // boundaries. Recover the 20-bit SCED integer at each comparison.
 static void seed_limits(uint8_t *p,bool fast){
@@ -650,10 +701,14 @@ static void seed_limits(uint8_t *p,bool fast){
 }
 
 static void field_scripts(void){
-    reset();CHECK(apply(RESTAURANTS)&&apply(INTERVALS));unsigned loaded=0,changed=0;
+    reset();CHECK(apply(RESTAURANTS)&&apply(INTERVALS)&&apply(FINANCE));unsigned loaded=0,changed=0;
     for(unsigned i=0x18A1;i<=0x1A86;i++){
         unsigned n=read_script(i);if(!n)continue;
         loaded++;memcpy(other,ram+ACTOR,n);
+        write32(0x1D0490,ACTOR);write32(0x1D0498,ACTOR+u32(other+8));
+        write16(0x1CF232,5);
+        award_recipient(1,0x64,i==0x1938?5:1);
+        award_recipient(1,0x65,i==0x1938?5:1);
         if(i==0x18DC){
             CHECK(other[0x10D8]==0x81 && other[0x1120]==0x81 && other[0x11D2]==0x84);
             CHECK(other[0x11A1]==45 && other[0x11EE]==40);
@@ -1079,7 +1134,7 @@ int main(int argc, char **argv) {
     guards();
     teammate_decisions();action_boundaries();opponent_decisions();
     boss_hp();
-    field_scripts();skit_chime();
+    field_scripts();finance_event();skit_chime();
     counters();flight();
     close_disc();
     shop();

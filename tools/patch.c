@@ -188,7 +188,6 @@ static size_t generate(const Overlays *images, char *text, size_t capacity, Over
     HOOK("Dialogue speed","Hold R2 to speed up message printing and automatic waits.",DIALOGUE_FN,dialogue,0);
     section(&out,boot,"Melee enchant costs","Lower the SP cost of seven melee extension effects.",extension,COUNT(extension));
     section(&out,boot,"Refining","Keep the inherited rank when synthesis supplies a missing secondary candidate.",refine,COUNT(refine));
-    section(&out,battle,"Rebirth Doll","Consume the equipped doll without touching spare items.",doll,COUNT(doll));
     section(&out,battle,"Zone tactics","Use the front-side result for enemy AI target-position condition 0x80000.",tactics,COUNT(tactics));
     section(&out,battle,"Teammate AI","Prioritize group healing for two or more wounded allies, try revival if healing fails, and react sooner at 80+ SP.",teammate_ai,COUNT(teammate_ai));
     section(&out,battle,"Enemy and boss AI","On even rolls, prefer an affordable attack in reach from the same rule. Preserve reactions and one-shot moves.",opponent_ai,COUNT(opponent_ai));
@@ -200,6 +199,8 @@ static size_t generate(const Overlays *images, char *text, size_t capacity, Over
     HOOK("Skit chime","Play a menu cue when a new skit is available. Select still opens it.",SKIT_FN,skit,1);
     }
     section(&out,boot,"Title growth","Rebuild future growth from each character's original profile when switching titles.",title_clamp,COUNT(title_clamp));
+    section(&out,boot,"PSP - Finance minister titles","Award the low and high Gald titles to all six characters when earned.",finance_titles,COUNT(finance_titles));
+    section(&out,battle,"Rebirth Doll","Consume the equipped doll without touching spare items.",doll,COUNT(doll));
     HOOK("Healing practice","Earn healing spell uses at up to 75 percent of target HP.",HEAL_FN,heal,0);
     if(extras){
         section(&out,battle,"PSP - Judas","Hidden finisher from the second run, 50 percent roll. Story condition retained.",judas,COUNT(judas));

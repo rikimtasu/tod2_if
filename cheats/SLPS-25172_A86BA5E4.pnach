@@ -1295,38 +1295,6 @@ patch=1,EE,E0012442,extended,001552F2
 // Retain inherited synthesis slot rank instead of subtracting one
 patch=1,EE,201552F0,extended,00000000
 
-[ToD2 - Rebirth Doll]
-description=Consume the equipped doll without touching spare items.
-// Require the matching overlay and all original values before writing.
-patch=1,EE,E0152400,extended,002AEA84
-patch=1,EE,E0140004,extended,002AEA86
-patch=1,EE,E0132B6C,extended,002E90D4
-patch=1,EE,E0128CA2,extended,002E90D6
-patch=1,EE,E011282D,extended,002E7E2C
-patch=1,EE,E0100000,extended,002E7E2E
-patch=1,EE,E00F4994,extended,002E7E30
-patch=1,EE,E00E0C05,extended,002E7E32
-patch=1,EE,E00D0198,extended,002E7E34
-patch=1,EE,E00C2484,extended,002E7E36
-patch=1,EE,E00B0005,extended,002E7E38
-patch=1,EE,E00A1040,extended,002E7E3A
-patch=1,EE,E0090007,extended,002E7E5C
-patch=1,EE,E0082406,extended,002E7E5E
-patch=1,EE,E0075072,extended,002E7E70
-patch=1,EE,E0060805,extended,002E7E72
-// Consume equipped Rebirth Doll
-patch=1,EE,202E7E2C,extended,A4800198
-// Clear effects
-patch=1,EE,202E7E30,extended,A480019A
-// Skip inventory transfers
-patch=1,EE,202E7E34,extended,10000006
-// Clear effect ranks
-patch=1,EE,202E7E38,extended,A480019C
-// Refresh flags
-patch=1,EE,202E7E5C,extended,24060200
-// Recalculate equipment stats
-patch=1,EE,202E7E70,extended,08055196
-
 [ToD2 - Zone tactics]
 description=Use the front-side result for enemy AI target-position condition 0x80000.
 // Require the matching overlay and all original values before writing.
@@ -2221,6 +2189,116 @@ patch=1,EE,201545F0,extended,0000102D
 patch=1,EE,2015460C,extended,00000000
 // Next original growth byte
 patch=1,EE,20154614,extended,25080001
+
+[ToD2 - PSP - Finance minister titles]
+description=Award the low and high Gald titles to all six characters when earned.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0380008,extended,0014DB80
+patch=1,EE,E03703E0,extended,0014DB82
+patch=1,EE,E0360000,extended,0014DB84
+patch=1,EE,E0350000,extended,0014DB86
+patch=1,EE,E03436E0,extended,00102748
+patch=1,EE,E0330C05,extended,0010274A
+patch=1,EE,E0320000,extended,001B6540
+patch=1,EE,E0310000,extended,001B6542
+patch=1,EE,E0300000,extended,001B6544
+patch=1,EE,E02F0000,extended,001B6546
+patch=1,EE,E02E0000,extended,001B6548
+patch=1,EE,E02D0000,extended,001B654A
+patch=1,EE,E02C0000,extended,001B654C
+patch=1,EE,E02B0000,extended,001B654E
+patch=1,EE,E02A0000,extended,001B6550
+patch=1,EE,E0290000,extended,001B6552
+patch=1,EE,E0280000,extended,001B6554
+patch=1,EE,E0270000,extended,001B6556
+patch=1,EE,E0260000,extended,001B6558
+patch=1,EE,E0250000,extended,001B655A
+patch=1,EE,E0240000,extended,001B655C
+patch=1,EE,E0230000,extended,001B655E
+patch=1,EE,E0220000,extended,001B6560
+patch=1,EE,E0210000,extended,001B6562
+patch=1,EE,E0200000,extended,001B6564
+patch=1,EE,E01F0000,extended,001B6566
+patch=1,EE,E01E0000,extended,001B6568
+patch=1,EE,E01D0000,extended,001B656A
+patch=1,EE,E01C0000,extended,001B656C
+patch=1,EE,E01B0000,extended,001B656E
+patch=1,EE,E01A0000,extended,001B6570
+patch=1,EE,E0190000,extended,001B6572
+patch=1,EE,E0180000,extended,001B6574
+patch=1,EE,E0170000,extended,001B6576
+patch=1,EE,E0160000,extended,001B6578
+patch=1,EE,E0150000,extended,001B657A
+patch=1,EE,E0140000,extended,001B657C
+patch=1,EE,E0130000,extended,001B657E
+patch=1,EE,E0125328,extended,00127CF4
+patch=1,EE,E0110C05,extended,00127CF6
+// andi t0,a1,0xFE - pair of finance titles
+patch=1,EE,201B6540,extended,30A800FE
+// xori t0,t0,0x64
+patch=1,EE,201B6544,extended,39080064
+// xori t1,a0,1 - require Kyle
+patch=1,EE,201B6548,extended,38890001
+// or t0,t0,t1
+patch=1,EE,201B654C,extended,01094025
+// bnez t0,award
+patch=1,EE,201B6550,extended,15000009
+// lw t0,0x490(s0) - SCED base
+patch=1,EE,201B6554,extended,8E080490
+// lw t1,0x498(s0) - text base
+patch=1,EE,201B6558,extended,8E090498
+// subu t1,t1,t0
+patch=1,EE,201B655C,extended,01284823
+// xori t1,t1,0xFB2 - finance minister map
+patch=1,EE,201B6560,extended,39290FB2
+// bnez t1,award
+patch=1,EE,201B6564,extended,15200004
+// lhu t0,-0xDCE(s0) - current character
+patch=1,EE,201B6568,extended,9608F232
+// addiu t1,t0,-1
+patch=1,EE,201B656C,extended,2509FFFF
+// sltiu t1,t1,6
+patch=1,EE,201B6570,extended,2D290006
+// movn a0,t0,t1 - use IDs 1 through 6
+patch=1,EE,201B6574,extended,0109200B
+// award: j original title routine
+patch=1,EE,201B6578,extended,08055328
+// nop
+patch=1,EE,201B657C,extended,00000000
+// Use the finance minister's loop variable for both awards
+patch=1,EE,20127CF4,extended,0C06D950
+
+[ToD2 - Rebirth Doll]
+description=Consume the equipped doll without touching spare items.
+// Require the matching overlay and all original values before writing.
+patch=1,EE,E0152400,extended,002AEA84
+patch=1,EE,E0140004,extended,002AEA86
+patch=1,EE,E0132B6C,extended,002E90D4
+patch=1,EE,E0128CA2,extended,002E90D6
+patch=1,EE,E011282D,extended,002E7E2C
+patch=1,EE,E0100000,extended,002E7E2E
+patch=1,EE,E00F4994,extended,002E7E30
+patch=1,EE,E00E0C05,extended,002E7E32
+patch=1,EE,E00D0198,extended,002E7E34
+patch=1,EE,E00C2484,extended,002E7E36
+patch=1,EE,E00B0005,extended,002E7E38
+patch=1,EE,E00A1040,extended,002E7E3A
+patch=1,EE,E0090007,extended,002E7E5C
+patch=1,EE,E0082406,extended,002E7E5E
+patch=1,EE,E0075072,extended,002E7E70
+patch=1,EE,E0060805,extended,002E7E72
+// Consume equipped Rebirth Doll
+patch=1,EE,202E7E2C,extended,A4800198
+// Clear effects
+patch=1,EE,202E7E30,extended,A480019A
+// Skip inventory transfers
+patch=1,EE,202E7E34,extended,10000006
+// Clear effect ranks
+patch=1,EE,202E7E38,extended,A480019C
+// Refresh flags
+patch=1,EE,202E7E5C,extended,24060200
+// Recalculate equipment stats
+patch=1,EE,202E7E70,extended,08055196
 
 [ToD2 - Healing practice]
 description=Earn healing spell uses at up to 75 percent of target HP.

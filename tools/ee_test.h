@@ -52,6 +52,7 @@ static void run_instructions(unsigned pc, unsigned end, int limit) {
             case 4: r[d] = b << (a&31); break;
             case 7: r[d] = (uint32_t)((int32_t)b >> (a&31)); break;
             case 8: next = a; break;
+            case 9: r[d] = here + 8; next = a; break; // JALR: SCED command dispatch
             case 10: if (!b) r[d] = r[s]; break;
             case 11: if (b) r[d] = r[s]; break;
             case 16: r[d] = hi[op == 28]; break;

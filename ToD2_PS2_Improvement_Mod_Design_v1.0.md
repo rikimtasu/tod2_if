@@ -39,7 +39,7 @@ Implemented below means a tested PCSX2 prototype. In-game balance and compatibil
 - [x] *(Spirit of ToD:DC — Stretch)* Reduce seven melee enchant SP taxes
 - [x] Accelerate glyph display and automatic message waits while holding R2, preserving message locks and script dispatch
 - [x] Improve the fallback rank for inherited synthesis effects; verify recipe outcomes in game
-- [x] Implement local fixes for title growth overflow and Rebirth Doll consumption. Quick spell cancel recovery is an optional PNACH group.
+- [x] Include title growth, the [finance minister's party awards](PSP_Bug_Fixes.md) and Rebirth Doll consumption fixes in all three presets. Quick spell cancel recovery is an optional PNACH group.
 - [ ] *(Optional)* Quick Save / Save Anywhere in camp menu (with event-room lock protection to prevent softlocks)
 
 ### Tier 4 — Capstone / v1.5 Candidates
@@ -141,6 +141,7 @@ Target CRC `A86BA5E4`. Addresses below are EE virtual addresses. The original EL
 | Dialogue | `0x11141C`, `0x1118C4`, `0x111A20` | Timed page counter, Cross reveal | R2 speeds display and automatic waits | Tested with locked and unlocked text |
 | Refining | `0x1552F0` | Inherited fallback rank −1 | Keep rank | Ranks 1–8 tested |
 | Title growth | `0x1545A8`–`0x154614` | Subtract previous modifier from clamped growth | Original profile + new title, clamp to 0–127 | 159 titles × 6 profiles, all 13 fields |
+| Finance minister titles | `0x127CF4` → `0x1B6540` | `SCED 0x1938` awards titles `0x65` and `0x64` to Kyle six times | Use the loop ID at `0x1CF232` for each award | 48 event cases, both awards across 461 scripts |
 | Rebirth Doll | `0x2E7E28`–`0x2E7E70` | Remove spare if present, unequip to bag | Clear equipped item and call `0x154658` | Six actors, full and empty bag, second KO branch |
 | Quick spell cancel | `0x2D15D0` | 16 recovery frames | 8 recovery frames | Optional PNACH only |
 

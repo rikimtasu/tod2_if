@@ -6,15 +6,15 @@
 
 | Download | What it changes |
 | --- | --- |
-| [Balanced](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced.xdelta) | 29 groups covering teammate, enemy and boss AI, combat, Final Prayer accuracy, movement, Grade, equipment, title growth, practice credit, dialogue, encounters, airship handling and skit notifications. |
-| [PSP QoL](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-PSP-QoL.xdelta) | 11 groups: title growth, healing credit, PSP shop prices, lighter Grade losses in two paths, Judas's hidden finisher, reusable suspend saves, Fortuna's HP, easier restaurants, shorter event waits and fewer Barbatos III counters. Keeps the original movement and damage formulas. |
-| [Balanced-Plus](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced-Plus.xdelta) | All 29 Balanced groups plus the seven PSP options for Judas, non-victory Grade, suspend saves, final boss HP, restaurants, timed events and Barbatos III. Uses Balanced shop prices and victory Grade. |
+| [Balanced](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced.xdelta) | 30 groups covering teammate, enemy and boss AI, combat, Final Prayer accuracy, movement, Grade, equipment, title growth and awards, practice credit, dialogue, encounters, airship handling and skit notifications. |
+| [PSP QoL](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-PSP-QoL.xdelta) | 13 groups: title growth, finance minister titles, single-use Rebirth Doll, healing credit, PSP shop prices, lighter Grade losses in two paths, Judas's hidden finisher, reusable suspend saves, Fortuna's HP, easier restaurants, shorter event waits and fewer Barbatos III counters. Keeps the original movement and damage formulas. |
+| [Balanced-Plus](https://github.com/rikimtasu/tod2_if/raw/refs/heads/main/patches/TOD2-SLPS-25172-Balanced-Plus.xdelta) | All 30 Balanced groups plus the seven PSP options for Judas, non-victory Grade, suspend saves, final boss HP, restaurants, timed events and Barbatos III. Uses Balanced shop prices and victory Grade. |
 
 All three apply directly to the **same original PS2 ISO**. Do not stack the deltas. PSP QoL brings selected handheld features to PS2. It does not modify a PSP ISO. [Player reports and implementation notes](Player_Feedback.md) explain the changes and remaining limitations.
 
 **Other discs:** [PS2 revision comparison and Destiny DC findings](PS2_Comparison.md). The optional comparison reads all five PS2 images. The patch builder only needs the original disc.
 
-**[PSP bug-fix coverage](PSP_Bug_Fixes.md):** All three presets prevent negative title-growth overflow and the title-switch exploit. The PS2 mod caps growth at 127 raw units and keeps PS2 title bonuses. Two titles that PSP opened to the party still go only to Kyle.
+**[PSP bug-fix coverage](PSP_Bug_Fixes.md):** All three presets give new finance minister awards to all six characters and consume the equipped Rebirth Doll on revival. They also prevent negative title-growth overflow and the title-switch exploit, keeping PS2 bonuses and a growth cap of 127 raw units.
 
 **Optional developer menu:** [Field Debug PNACH](developer/SLPS-25172_A86BA5E4-FieldDebug.pnach) enables the original map selector and an experimental party character viewer. Read the [controls and save precautions](PS2_Field_Debug.md) before use. The regular patch works independently.
 
@@ -35,12 +35,12 @@ certutil -hashfile "TOD2-Balanced.iso" SHA256
 | File | SHA-256 |
 | --- | --- |
 | Original ISO, PCSX2 CRC `A86BA5E4` | `29dbb4b8f869f3e0bf6a4a87d265b2ae141dedbd6ccd8c953417fa6bbce6075c` |
-| [Balanced patch](patches/TOD2-SLPS-25172-Balanced.xdelta), 19,113 bytes | `afd15dc3e1dbfc692b00a0fa2055d8e1cea65ebcd4c591865d67df8ddbc8a836` |
-| Balanced ISO, PCSX2 CRC `18A5D4EA` | `5ead74c62db6b3139676bd9599567185ffee977c339842e587481865566aeddb` |
-| [PSP QoL patch](patches/TOD2-SLPS-25172-PSP-QoL.xdelta), 12,478 bytes | `fae5816019630bfb7aeb20aa092a1a06fbbb5434f8e7b1c4714a78218c72d363` |
-| PSP QoL ISO, PCSX2 CRC `AE526C9D` | `f124fb7abb4d0371dc07b34a556be73b9329d783a56fe2658b092d3e929ec06e` |
-| [Balanced-Plus patch](patches/TOD2-SLPS-25172-Balanced-Plus.xdelta), 19,660 bytes | `280eff64eb508c7ea9ebf2878dc442ffcce438dbfb379d1f5aaac48450785640` |
-| Balanced-Plus ISO, PCSX2 CRC `6B26EF9D` | `38c869eaf236cc6b8532ddcb408b72c9397da4ef82efc3097c434fcd8ef00abb` |
+| [Balanced patch](patches/TOD2-SLPS-25172-Balanced.xdelta), 19,183 bytes | `8c0afdfe92dd4831318661ba0144bf711921f47c560ea24144f64e7f6f5fdb52` |
+| Balanced ISO, PCSX2 CRC `87822750` | `080e21898caa0c30225ddaa3c9c3648dd3433d3f730007fc059135d7f89d267d` |
+| [PSP QoL patch](patches/TOD2-SLPS-25172-PSP-QoL.xdelta), 12,748 bytes | `0f1bfc4273aee31064dc2d45c6522ab5970bf80efc02b3b99def27a20e7e0fb0` |
+| PSP QoL ISO, PCSX2 CRC `31759F27` | `2f4c504bead9ebdc8e1f0e4fcddd95c5b81d0e7f211a78a64af5a4beef917794` |
+| [Balanced-Plus patch](patches/TOD2-SLPS-25172-Balanced-Plus.xdelta), 19,729 bytes | `afce8006d73b7b30094dd8f9d721dfff292409e3a08c20d460485639d908a1bf` |
+| Balanced-Plus ISO, PCSX2 CRC `F4011C27` | `b0ceb2c7fe93223ab3c6779e69095893a99f849115dcb6c95fe98b377206fbee` |
 
 For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in the example filenames. Boot the resulting ISO with gameplay cheats disabled. **Zone - Off**, **Quick spell cancel** and Field Debug stay separate. Back up your memory card and load through the game menu after a cold boot. Save states can restore code from another build. Test suspend loading on a duplicate card.
 
@@ -73,6 +73,7 @@ For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in 
 | Dialogue speed | R2 invokes fast text printing and advances automatic message waits by three ticks per frame. Locked messages keep the normal timing. |
 | Melee enchant costs | Reduce base SP on secondary effects 24–29 and 31. Existing rank discounts and TP costs stay in place. |
 | Title growth | Rebuild future stat growth from the character's original profile and the selected title, clamped to 0–127. |
+| PSP - Finance minister titles | Talk to the minister in Heidelberg Castle with at most 1,000 Gald for 清貧一直線 or at least 9,000,000 for ビッグ富豪. All six characters receive the award. If Kyle already owns that title, the event skips it. |
 | Healing practice | Count a healing cast through 75% target HP, including exactly 75%. |
 | Missed arte credit | Give one use on the missed-arte recovery path when a party technique is recorded. Keep the original hit rewards and 9,998 cap. |
 | Grade balance | Hold L1 on victory results to display total Grade. |
@@ -99,7 +100,7 @@ For the other presets substitute `PSP-QoL` or `Balanced-Plus` for `Balanced` in 
 
 Both Zone resource options preserve the existing behavior for spending resources. Zone tactics is independent. The two SP guard rewards are selected by the defender's hit counter; the relationship to Press Guard timing still needs a playtest. Several routines are shared by both teams. Check party and enemy behavior in battle.
 
-**AI playtest:** The two AI groups are independent on the clean ISO and included in Balanced and Balanced-Plus. PSP QoL keeps the original decision routines. On a copied save, compare healing with one, two and three wounded allies, then disable Resurrection. Try a regular enemy and a boss at close and long range. Check that enemies still close gaps, give you time to react, and use their scripted counters. The AI changes only touch the battle overlay, so the PCSX2 CRC is unchanged from earlier builds. Use the SHA-256 values above to identify the updated ISOs.
+**AI playtest:** The two AI groups are independent on the clean ISO and included in Balanced and Balanced-Plus. PSP QoL keeps the original decision routines. On a copied save, compare healing with one, two and three wounded allies, then disable Resurrection. Try a regular enemy and a boss at close and long range. Check that enemies still close gaps, give you time to react, and use their scripted counters.
 
 ## Rebuild with FTLC
 
@@ -148,6 +149,7 @@ After compilation, `tod2.exe [ISO-or-directory] [output-directory]`, `tod2.exe f
 - The image writer copies the original ISO and applies the preset to the ELF, Grade Shop and both copies of the battle and world code. [The type-3 encoder](tools/pack.c) reuses intact token groups and accounts for references to edited bytes. The battle stream uses 210,093 bytes for Balanced, 210,324 for PSP QoL and 210,111 for Balanced-Plus of the original 210,331. The two airship presets use 102,332 of the original 102,349 world bytes. The encoder checks the decoded overlays byte for byte. The archive directory, scene offsets and field script files stay intact. The writer compares the full output with the clean image plus the selected edits.
 - xdelta3 3.3.0 encoded and reconstructed all three full images. `tools\image.exe compare` checked all 3,234,004,992 bytes per pair, with zero differences. Tests matched all three disc presets to their PNACH selections.
 - [tools/test.c](tools/test.c) runs selected original and patched MIPS paths with a small [test interpreter](tools/ee_test.h). It checks shop purchases/refunds, Grade math, the battle counter, resource gains and limits, critical hits, kills, and Gald totals.
+- The finance minister test runs the PS2 event interpreter and checks all six character records across 48 Gald and ownership cases. The title-award handler selects the loop character only on the minister's map across 461 field scripts. Rebirth Doll tests cover empty and full bags and a second knockout.
 - AI tests cover healing, revival, disabled spells, SP and TP thresholds. For 933 enemy templates, 2,818 rules × 100 rolls × three distance/TP setups gave 845,400 comparisons. All 38,769 changed choices were affordable, in range and weighted in the selected rule. These are simulated decisions; actual encounter frequency and difficulty still need playtesting.
 - The project owner confirmed map wrapping and the character viewer in PCSX2 with the optional Field Debug patch. The viewer displays models; it cannot edit the battle party.
 - **In-game checks still needed:** boot, load a copied save, enter two battles separated by a menu, and compare movement, guard behavior, physical damage and spell damage. Test the encounter chord on foot and on the world map. Check R2 during dialogue, timed pages and choices. Try a Rebirth Doll with zero and several spares, compare synthesis previews and results, and save/reload the copy. Test Grade checkout on a copied clear save. Translation compatibility remains unverified.
